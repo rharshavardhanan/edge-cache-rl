@@ -31,15 +31,14 @@ class LFU:
         return f"LFU()"
 
 
-# Testing code
 if __name__ == "__main__":
     print("Testing LFU Policy...")
     print("="*60)
     
-    # Create test cache
+
     test_cache = {
         100: {'last_used': 50, 'frequency': 10},
-        200: {'last_used': 75, 'frequency': 2},   # Should be evicted
+        200: {'last_used': 75, 'frequency': 2},   
         300: {'last_used': 25, 'frequency': 15},
         400: {'last_used': 60, 'frequency': 8}
     }
@@ -50,10 +49,10 @@ if __name__ == "__main__":
     for cid, meta in sorted(test_cache.items()):
         print(f"{cid:<12} {meta['last_used']:<12} {meta['frequency']:<12}")
     
-    # Create LFU policy
+
     policy = LFU()
     
-    # Get eviction decision
+
     victim = policy.evict(test_cache, current_time=100)
     
     print(f"\nLFU Decision:")
@@ -61,7 +60,7 @@ if __name__ == "__main__":
     print(f"  Reason: Frequency = {test_cache[victim]['frequency']}")
     print(f"          (least frequently accessed)")
     
-    # Verify correctness
+
     expected = 200  # Content 200 has smallest frequency (2)
     if victim == expected:
         print(f"\n✅ Test PASSED: Correctly evicted {victim}")

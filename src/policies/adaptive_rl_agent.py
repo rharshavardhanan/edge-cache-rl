@@ -13,26 +13,25 @@ class AdaptiveRLAgent:
 
         self.name = "Adaptive-RL"
         
-        # Adaptive weights (will be learned online)
+   
         self.recency_weight = initial_recency_weight
         self.frequency_weight = initial_frequency_weight
         self.learning_rate = learning_rate
         
-        # Trend detection
-        self.recent_hits = deque(maxlen=500)  # Shorter window for faster detection
+ 
+        self.recent_hits = deque(maxlen=500)  
         self.hit_rate_history = []
         self.shift_detected = False
-        self.shift_cooldown = 0  # Cooldown after detecting shift
+        self.shift_cooldown = 0  
         
-        # Performance tracking
+
         self.total_requests = 0
         self.total_hits = 0
         self.total_misses = 0
         
-        # Item statistics for learning
+
         self.eviction_outcomes = defaultdict(lambda: {'hits': 0, 'misses': 0})
-        
-        # Adaptive parameters
+
         self.min_recency_weight = 0.3
         self.max_recency_weight = 0.9
         
@@ -57,8 +56,8 @@ class AdaptiveRLAgent:
         
 
         if self.shift_detected:
-            recency_score *= 3.0  # Triple recency importance during shifts
-            recent_activity_bonus *= 2.0  # Double the trend bonus
+            recency_score *= 3.0  
+            recent_activity_bonus *= 2.0
         
 
         combined_score = (
@@ -103,7 +102,7 @@ class AdaptiveRLAgent:
             self.total_misses += 1
             self.recent_hits.append(0)
         
-        # Adapt weights based on recent performance
+        
         if self.total_requests % 500 == 0:
             self._adapt_weights()
     
@@ -158,10 +157,10 @@ class AdaptiveRLAgent:
             if not self.shift_detected:
 
                 self.shift_detected = True
-                self.recency_weight = 0.85  # Almost pure recency
+                self.recency_weight = 0.85 
                 self.frequency_weight = 0.15
-                self.shift_cooldown = 1500  # Don't re-detect for 1500 requests
-        elif recent_rate > older_rate * 1.02:  # Performance recovering
+                self.shift_cooldown = 1500  
+        elif recent_rate > older_rate * 1.02:   
             if self.shift_detected:
     
                 self.shift_detected = False

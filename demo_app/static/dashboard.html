@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Edge Cache Demo Dashboard</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 24px; background: #f6f8fb; color: #1c2430; }
+    .card { background: #fff; border-radius: 10px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.08); margin-bottom: 16px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 8px; border-bottom: 1px solid #e6ebf2; text-align: left; }
+    th { background: #f1f5fb; }
+    .good { color: #0f8a4b; font-weight: bold; }
+    .warn { color: #9a6b00; font-weight: bold; }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; }
+    .row > div { flex: 1; min-width: 250px; }
+    input, button { padding: 8px 10px; font-size: 14px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  </style>
+</head>
+<body>
+  <h1>Edge Cache Live Demo (Laptop)</h1>
+  <div class="card">
+    <p><strong>Phone URL:</strong> <span class="mono" id="clientUrl"></span></p>
+    <p>Open this on your phone while both devices are on the same Wi-Fi.</p>
+    <div>
+      <label>Reset Capacity: <input id="capacity" type="number" min="1" value="125"></label>
+      <button onclick="resetDemo()">Reset Demo</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Live Metrics</h3>
+    <table id="metricsTable">
+      <thead>
+        <tr><th>Policy</th><th>Requests</th><th>Hits</th><th>Misses</th><th>Hit Rate</th><th>Avg Latency</th><th>Notes</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>Quick Explanation</h3>
+    <ul>
+      <li>Higher <strong>Hit Rate</strong> is better.</li>
+      <li>Lower <strong>Average Latency</strong> is better (hit=10ms, miss=200ms).</li>
+      <li>Adaptive-RL reacts to shift-like drops in hit rate; AS-RL picks among recency/frequency weight presets with a small Q-table.</li>
+    </ul>
+  </div>
+
+  <script>
+    function setClientUrl() {
+      const url = `${location.origin}/client`;
+      document.getElementById("clientUrl").textContent = url;
+    }
+
+    function fmtPct(v) { return `${(v * 100).toFixed(2)}%`; }
+    function fmtMs(v) { return `${v.toFixed(1)} ms`; }
+
+    function policyNotes(name, p) {
+      if (!p.rl_stats) return "-";
+      const s = p.rl_stats;
+      if (name === "Adaptive-RL") {
+        return `wR=${s.recency_weight.toFixed(2)}, wF=${s.frequency_weight.toFixed(2)}, shift=${s.shift_detected}`;
+      }
+      if (name === "AS-RL") {
+        return `${s.current_action}, wR=${s.recency_weight.toFixed(2)}, wF=${s.frequency_weight.toFixed(2)}, Q-states=${s.q_states}`;
+      }
+      return "-";
+    }
+
+    async function fetchSummary() {
+      const res = await fetch("/api/summary");
+      const data = await res.json();
+      const tbody = document.querySelector("#metricsTable tbody");
+      tbody.innerHTML = "";
+      for (const [name, p] of Object.entries(data.policies)) {
+        const tr = document.createElement("tr");
+        const note = policyNotes(name, p);
+        tr.innerHTML = `
+          <td><strong>${name}</strong></td>
+          <td>${p.requests}</td>
+          <td>${p.hits}</td>
+          <td>${p.misses}</td>
+          <td class="${p.hit_rate >= 0.4 ? "good" : "warn"}">${fmtPct(p.hit_rate)}</td>
+          <td>${fmtMs(p.avg_latency_ms)}</td>
+          <td>${note}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    async function resetDemo() {
+      const capacity = Number(document.getElementById("capacity").value);
+      await fetch("/api/reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ capacity })
+      });
+      fetchSummary();
+    }
+
+    setClientUrl();
+    fetchSummary();
+    setInterval(fetchSummary, 1000);
+  </script>
+</body>
+</html>

@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Edge Cache Phone Client</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 16px; background: #101828; color: #f3f5f8; }
+    .wrap { max-width: 520px; margin: 0 auto; }
+    .card { background: #1d2939; border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 10px rgba(0,0,0,.20); }
+    button { padding: 12px; width: 100%; margin-bottom: 8px; border: 0; border-radius: 10px; font-size: 15px; font-weight: 700; letter-spacing: .2px; line-height: 1.35; }
+    .range-a { background: #2e90fa; color: #fff; }
+    .range-b { background: #12b76a; color: #fff; }
+    .range-c { background: #f04438; color: #fff; }
+    .range-d { background: #7a5af8; color: #fff; }
+    .neutral { background: #344054; color: #fff; }
+    input { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid #344054; background: #0c111d; color: #fff; font-size: 14px; }
+    pre { white-space: pre-wrap; word-break: break-word; background: #0c111d; padding: 10px; border-radius: 10px; }
+    .hint { margin-top: 6px; opacity: 0.9; font-size: 13px; line-height: 1.35; }
+    .status { margin-top: 8px; font-size: 13px; opacity: .95; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+  <h2>Edge Cache Phone Client</h2>
+  <div class="card">
+    <p>Send one request with a <strong>random content ID</strong> inside the range shown. You control what gets sent; the server just simulates the cache.</p>
+    <button class="range-a" onclick="sendOne('low')">Random ID · 0–79</button>
+    <button class="range-b" onclick="sendOne('mid')">Random ID · 80–199</button>
+    <button class="range-c" onclick="sendOne('hot')">Random ID · 350–449</button>
+    <button class="range-d" onclick="sendOne('tail')">Random ID · 450–9999</button>
+    <p class="hint">Each tap picks uniformly inside that range.</p>
+  </div>
+
+  <div class="card">
+    <p style="font-weight:800; margin:0 0 6px 0;">Batch send</p>
+    <div class="hint">
+      Sends many requests in order: random IDs in 0–79, then 80–199, then many repeats of one random ID from 350–449, then random IDs in 450–9999. Useful to stress the cache without picking IDs by hand.
+    </div>
+    <div class="row" style="display:flex; gap:10px; align-items:flex-end; margin-top:12px;">
+      <div style="flex:1;">
+        <div class="hint" style="margin:0 0 6px 0;">How many requests</div>
+        <input id="packetCount" type="number" min="10" max="5000" value="250">
+      </div>
+      <button class="neutral" style="flex:0 0 170px; margin-bottom:0;" onclick="runBatchPreset()">Run batch</button>
+    </div>
+    <div id="packetStatus" class="status">Idle</div>
+  </div>
+
+  <div class="card">
+    <p>Burst (send N requests quickly)</p>
+    <input id="burstCount" type="number" min="1" max="5000" value="100">
+    <button class="neutral" style="margin-top:6px;" onclick="burstMix()">Burst · weighted random across ranges</button>
+    <button class="range-a" onclick="burst('low')">Burst · random IDs 0–79</button>
+    <button class="range-b" onclick="burst('mid')">Burst · random IDs 80–199</button>
+    <button class="range-c" onclick="burst('hot')">Burst · same random ID in 350–449</button>
+    <button class="range-d" onclick="burst('tail')">Burst · random IDs 450–9999</button>
+  </div>
+
+  <div class="card">
+    <p>Auto-send (start / stop)</p>
+    <label style="display:block; font-size:14px; opacity:0.9; margin-bottom:6px;">Each packet: how to pick the ID</label>
+    <select id="autoMode" style="width:100%; padding:10px; border-radius:8px; border:1px solid #344054; background:#0c111d; color:#fff; margin-bottom:10px;">
+      <option value="mix">Weighted pick across ranges (~40% 0–79, ~25% 80–199, ~2% 350–449, rest 450–9999)</option>
+      <option value="low">Random · 0–79</option>
+      <option value="mid">Random · 80–199</option>
+      <option value="hot">Same random ID every tick · 350–449</option>
+      <option value="tail">Random · 450–9999</option>
+    </select>
+
+    <label style="display:block; font-size:14px; opacity:0.9; margin-bottom:6px;">Packets per second</label>
+    <input id="rps" type="number" min="1" max="50" value="5">
+    <button id="autoBtn" onclick="toggleAuto()">Start auto-send</button>
+    <p id="autoStatus" style="margin:6px 0 0 0; opacity:0.85; font-size:13px;">Stopped</p>
+  </div>
+
+  <div class="card">
+    <p>Custom packets</p>
+    <div class="hint" style="margin-top:0;">One or more content IDs (comma-separated). Total packets cycles through the list in order; a single ID repeats.</div>
+    <label style="display:block; font-size:14px; opacity:0.9; margin:10px 0 6px 0;">Content ID(s)</label>
+    <input id="customIds" type="text" inputmode="numeric" placeholder="e.g. 42  or  10, 20, 30" value="42" autocomplete="off">
+    <label style="display:block; font-size:14px; opacity:0.9; margin:10px 0 6px 0;">How many packets</label>
+    <input id="customCount" type="number" min="1" max="5000" value="1">
+    <button class="neutral" style="margin-top:10px;" onclick="sendCustomPackets()">Send custom packet(s)</button>
+  </div>
+
+  <div class="card">
+    <p>Last response</p>
+    <pre id="log">No requests sent yet.</pre>
+  </div>
+
+  <script>
+    const randInt = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+
+    const RANGE_LABEL = {
+      low: "0–79",
+      mid: "80–199",
+      hot: "350–449",
+      tail: "450–9999",
+      mix: "weighted mix",
+    };
+
+    function pickRange(key) {
+      if (key === "low") return randInt(0, 79);
+      if (key === "mid") return randInt(80, 199);
+      if (key === "hot") return randInt(350, 449);
+      if (key === "tail") return randInt(450, 9999);
+      const r = Math.random();
+      if (r < 0.40) return pickRange("low");
+      if (r < 0.60) return pickRange("mid");
+      if (r < 0.62) return pickRange("hot");
+      return pickRange("tail");
+    }
+
+    async function sendId(contentId, opts) {
+      const silent = opts && opts.silent;
+      const res = await fetch("/api/request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content_id: contentId })
+      });
+      const data = await res.json();
+      if (!silent) {
+        document.getElementById("log").textContent = JSON.stringify(data, null, 2);
+      }
+      return data;
+    }
+
+    function sendOne(key) {
+      sendId(pickRange(key));
+    }
+
+    function parseCustomIds() {
+      const raw = document.getElementById("customIds").value || "";
+      const parts = raw.split(/[\s,]+/).map((s) => s.trim()).filter(Boolean);
+      const ids = [];
+      for (const p of parts) {
+        const n = Number(p);
+        if (!Number.isFinite(n) || !Number.isInteger(n) || n < 0 || n > 999999) {
+          return { error: `Invalid ID: "${p}" (use integers 0–999999)` };
+        }
+        ids.push(n);
+      }
+      if (ids.length === 0) {
+        return { error: "Enter at least one content ID" };
+      }
+      return { ids };
+    }
+
+    async function sendCustomPackets() {
+      const statusEl = document.getElementById("packetStatus");
+      const parsed = parseCustomIds();
+      if (parsed.error) {
+        statusEl.textContent = parsed.error;
+        return;
+      }
+      const ids = parsed.ids;
+      const total = Math.max(1, Math.min(5000, Number(document.getElementById("customCount").value || 1)));
+
+      const desc = ids.length === 1
+        ? `ID ${ids[0]} × ${total}`
+        : `[${ids.join(", ")}] × ${total} packets (round-robin)`;
+      statusEl.textContent = `Custom: sending ${total} packets (${desc})…`;
+
+      for (let i = 0; i < total; i++) {
+        const id = ids[i % ids.length];
+        await sendId(id, { silent: true });
+        if ((i + 1) % 25 === 0) {
+          statusEl.textContent = `Custom: ${i + 1}/${total}…`;
+        }
+      }
+
+      const lastId = ids[(total - 1) % ids.length];
+      statusEl.textContent = `Custom done · ${total} packets · ${desc}`;
+      await sendId(lastId, { silent: false });
+    }
+
+    async function burst(key) {
+      const n = Math.max(1, Math.min(5000, Number(document.getElementById("burstCount").value || 1)));
+      const label = RANGE_LABEL[key];
+      document.getElementById("packetStatus").textContent = `Burst: ${n} requests (${label})…`;
+
+      const fixedHotId = (key === "hot") ? pickRange("hot") : null;
+
+      for (let i = 0; i < n; i++) {
+        const id = (key === "hot") ? fixedHotId : pickRange(key);
+        await sendId(id, { silent: true });
+        if ((i + 1) % 25 === 0) {
+          document.getElementById("packetStatus").textContent = `Burst: ${i + 1}/${n} (${label})…`;
+        }
+      }
+
+      document.getElementById("packetStatus").textContent = `Burst done · ${n} requests · ${label}`;
+      const lastId = (key === "hot") ? fixedHotId : pickRange(key);
+      await sendId(lastId, { silent: false });
+    }
+
+    async function burstMix() {
+      const n = Math.max(1, Math.min(5000, Number(document.getElementById("burstCount").value || 1)));
+      document.getElementById("packetStatus").textContent = `Burst: ${n} requests (weighted mix)…`;
+      for (let i = 0; i < n; i++) {
+        const id = pickRange("mix");
+        await sendId(id, { silent: true });
+        if ((i + 1) % 25 === 0) {
+          document.getElementById("packetStatus").textContent = `Burst: ${i + 1}/${n} (weighted mix)…`;
+        }
+      }
+      document.getElementById("packetStatus").textContent = `Burst done · ${n} requests · weighted mix`;
+      await sendId(pickRange("mix"), { silent: false });
+    }
+
+    async function runBatchPreset() {
+      const statusEl = document.getElementById("packetStatus");
+      if (statusEl.textContent.toLowerCase().includes("sending")) return;
+
+      const total = Math.max(10, Math.min(5000, Number(document.getElementById("packetCount").value || 250)));
+      statusEl.textContent = `Batch: sending ${total} requests…`;
+
+      const nLow = Math.floor(total * 0.40);
+      const nMid = Math.floor(total * 0.25);
+      const nHot = Math.floor(total * 0.20);
+      const nTail = total - (nLow + nMid + nHot);
+
+      const hotId = randInt(350, 449);
+
+      let sent = 0;
+      for (let i = 0; i < nLow; i++) {
+        await sendId(randInt(0, 79), { silent: true });
+        sent++;
+      }
+      if (nLow > 0) statusEl.textContent = `Batch: segment 0–79 done (${sent}/${total})…`;
+
+      for (let i = 0; i < nMid; i++) {
+        await sendId(randInt(80, 199), { silent: true });
+        sent++;
+      }
+      if (nMid > 0) statusEl.textContent = `Batch: segment 80–199 done (${sent}/${total})…`;
+
+      for (let i = 0; i < nHot; i++) {
+        await sendId(hotId, { silent: true });
+        sent++;
+      }
+      if (nHot > 0) statusEl.textContent = `Batch: repeated ID ${hotId} (350–449) (${sent}/${total})…`;
+
+      for (let i = 0; i < nTail; i++) {
+        await sendId(randInt(450, 9999), { silent: true });
+        sent++;
+      }
+
+      statusEl.textContent = `Batch done · ${sent} requests · repeated ID was ${hotId}`;
+      await sendId(hotId, { silent: false });
+    }
+
+    let autoTimer = null;
+    let autoCounter = 0;
+    function toggleAuto() {
+      const btn = document.getElementById("autoBtn");
+      const status = document.getElementById("autoStatus");
+      if (autoTimer) {
+        clearInterval(autoTimer);
+        autoTimer = null;
+        btn.textContent = "Start auto-send";
+        status.textContent = "Stopped";
+        return;
+      }
+      const mode = document.getElementById("autoMode").value;
+      const rps = Math.max(1, Math.min(50, Number(document.getElementById("rps").value || 1)));
+      const intervalMs = Math.floor(1000 / rps);
+      btn.textContent = "Stop auto-send";
+      status.textContent = `Running · ${RANGE_LABEL[mode]} · ${rps} pkt/s`;
+
+      autoCounter = 0;
+      const fixedHotId = (mode === "hot") ? pickRange("hot") : null;
+
+      autoTimer = setInterval(() => {
+        autoCounter++;
+        const id = (mode === "hot") ? fixedHotId : pickRange(mode);
+        const silent = (autoCounter % 5 !== 0);
+        sendId(id, { silent });
+      }, intervalMs);
+    }
+  </script>
+</div>
+</body>
+</html>

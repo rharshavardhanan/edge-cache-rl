@@ -27,6 +27,7 @@ from visualizer import Visualizer
 from policies.lru import LRU
 from policies.lfu import LFU
 from policies.adaptive_rl_agent import AdaptiveRLAgent
+from policies.asRL import ActionSpaceRL
 
 
 def main():
@@ -70,6 +71,14 @@ def main():
             learning_rate=0.12,
             initial_recency_weight=0.55,
             initial_frequency_weight=0.45
+        ),
+        ActionSpaceRL(
+            learning_rate=0.2,
+            discount=0.0,
+            epsilon=0.15,
+            decision_interval=200,
+            hit_window=400,
+            seed=42
         )
     ]
     print(f"\nPolicies: {[p.name for p in policies]}")
@@ -124,7 +133,8 @@ def main():
     
     lru_hit_rate = results['LRU']['final_hit_rate']
     lfu_hit_rate = results['LFU']['final_hit_rate']
-    rl_hit_rate = results['Adaptive-RL']['final_hit_rate']
+    adaptive_rl_hit_rate = results['Adaptive-RL']['final_hit_rate']
+    asrl_hit_rate = results['AS-RL']['final_hit_rate']
     
     for policy_name, res in results.items():
         print(f"\n{policy_name}:")
@@ -133,20 +143,30 @@ def main():
         
         if 'rl_stats' in res:
             stats = res['rl_stats']
-            print(f"  Final Weights: Recency={stats.get('recency_weight', 0):.2f}, "
-                  f"Frequency={stats.get('frequency_weight', 0):.2f}")
-            print(f"  Shift Detected: {stats.get('shift_detected', False)}")
+            if policy_name == 'Adaptive-RL':
+                print(f"  Final Weights: Recency={stats.get('recency_weight', 0):.2f}, "
+                      f"Frequency={stats.get('frequency_weight', 0):.2f}")
+                print(f"  Shift Detected: {stats.get('shift_detected', False)}")
+            elif policy_name == 'AS-RL':
+                print(f"  Current Action: {stats.get('current_action', 'Unknown')}")
+                print(f"  Recency Weight: {stats.get('recency_weight', 0):.2f}, "
+                      f"Frequency Weight: {stats.get('frequency_weight', 0):.2f}")
+                print(f"  Q-Table States: {stats.get('q_states', 0)}")
     
     # Performance comparison
     print(f"\n{'='*70}")
     print("PERFORMANCE GAP ANALYSIS:")
     print(f"{'='*70}")
     
-    rl_vs_lru_gap = (rl_hit_rate - lru_hit_rate) * 100
-    rl_vs_lfu_gap = (rl_hit_rate - lfu_hit_rate) * 100
+    rl_vs_lru_gap = (adaptive_rl_hit_rate - lru_hit_rate) * 100
+    rl_vs_lfu_gap = (adaptive_rl_hit_rate - lfu_hit_rate) * 100
+    asrl_vs_lru_gap = (asrl_hit_rate - lru_hit_rate) * 100
+    asrl_vs_lfu_gap = (asrl_hit_rate - lfu_hit_rate) * 100
     
     print(f"\nAdaptive-RL vs LRU: {rl_vs_lru_gap:+.1f} percentage points")
     print(f"Adaptive-RL vs LFU: {rl_vs_lfu_gap:+.1f} percentage points")
+    print(f"\nAS-RL vs LRU: {asrl_vs_lru_gap:+.1f} percentage points")
+    print(f"AS-RL vs LFU: {asrl_vs_lfu_gap:+.1f} percentage points")
     
     # Success criteria
     print(f"\n{'='*70}")
@@ -157,24 +177,36 @@ def main():
     target_legacy = 0.30  # 30% target for legacy
     
     print(f"\nTarget: RL ≥ 44%, Legacy ≈ 30%")
-    print(f"Actual: RL = {rl_hit_rate:.1%}, LRU = {lru_hit_rate:.1%}, LFU = {lfu_hit_rate:.1%}")
+    print(f"Actual: Adaptive-RL = {adaptive_rl_hit_rate:.1%}, AS-RL = {asrl_hit_rate:.1%}, LRU = {lru_hit_rate:.1%}, LFU = {lfu_hit_rate:.1%}")
     
-    if rl_hit_rate >= target_rl:
-        print(f"✅ RL achieves target (≥44%)")
+    if adaptive_rl_hit_rate >= target_rl:
+        print(f"✅ Adaptive-RL achieves target (≥44%)")
     else:
-        print(f"⚠️  RL below target: {rl_hit_rate:.1%} < 44%")
+        print(f"⚠️  Adaptive-RL below target: {adaptive_rl_hit_rate:.1%} < 44%")
+    
+    if asrl_hit_rate >= 0.40:
+        print(f"✅ AS-RL performs well (≥40%)")
+    else:
+        print(f"⚠️  AS-RL below 40%: {asrl_hit_rate:.1%}")
     
     if lru_hit_rate <= 0.35 and lfu_hit_rate <= 0.35:
         print(f"✅ Legacy algorithms struggle (≤35%)")
     else:
         print(f"⚠️  Legacy algorithms performing too well")
     
-    gap = rl_hit_rate - max(lru_hit_rate, lfu_hit_rate)
-    if gap >= 0.10:  # 10 percentage point gap
-        print(f"✅ Solid 10%+ gap achieved: {gap:.1%}")
-        print(f"\n🎉 SUCCESS! RL demonstrates clear superiority!")
+    gap_adaptive = adaptive_rl_hit_rate - max(lru_hit_rate, lfu_hit_rate)
+    gap_asrl = asrl_hit_rate - max(lru_hit_rate, lfu_hit_rate)
+    
+    if gap_adaptive >= 0.10:  # 10 percentage point gap
+        print(f"✅ Adaptive-RL gap ≥10%: {gap_adaptive:.1%}")
+        print(f"\n🎉 SUCCESS! Adaptive-RL demonstrates clear superiority!")
     else:
-        print(f"⚠️  Gap is {gap:.1%}, need ≥10%")
+        print(f"⚠️  Adaptive-RL gap is {gap_adaptive:.1%}, need ≥10%")
+    
+    if gap_asrl >= 0.08:  # 8 percentage point gap for AS-RL
+        print(f"✅ AS-RL gap ≥8%: {gap_asrl:.1%}")
+    else:
+        print(f"⚠️  AS-RL gap is {gap_asrl:.1%}, need ≥8%")
     
     print(f"\nResults saved to: ../results/\n")
 

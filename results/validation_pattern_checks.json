@@ -1,0 +1,37 @@
+{
+  "total": 150000,
+  "empirical_percentages": {
+    "steady": 40.06,
+    "periodic": 16.908,
+    "bursty": 1.2506666666666666,
+    "viral": 1.6,
+    "random": 40.181333333333335
+  },
+  "pattern_info_percentages": {
+    "steady": 41.31666666666667,
+    "periodic": 17.249333333333333,
+    "bursty": 1.2506666666666666,
+    "viral": 1.6,
+    "random": 41.40866666666667
+  },
+  "periodic_cycle_count": 25,
+  "periodic_intervals_unique": [
+    3000,
+    6000,
+    9000,
+    12000,
+    15000,
+    21000
+  ],
+  "periodic_intervals_min": 3000,
+  "periodic_intervals_max": 21000,
+  "viral_unique_items_seen": 8,
+  "max_requests_for_single_viral_item": 300,
+  "viral_last_positions_tail": [
+    18370,
+    30423,
+    36325,
+    37211,
+    39139
+  ]
+}
