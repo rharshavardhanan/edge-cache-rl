@@ -82,6 +82,14 @@ export const APPLICATIONS = [
 
 export const LIMITATIONS = [
   {
+    title: "Object sizes are synthetic too",
+    body: "The size-aware results use a lognormal size distribution I chose, independent of popularity. In a real CDN size and popularity are correlated, because video segments are both large and frequently requested, and that correlation is exactly what a size-aware policy exploits. Using the size column from a real trace would settle this and is the highest-value thing left to do.",
+  },
+  {
+    title: "The size-aware reference is not a true optimum",
+    body: "Optimal offline caching with variable object sizes is NP-hard, so the dashed reference in the size section is furthest-next-use applied until the object fits, which is only an approximation. The size-aware policy beats it on object hit rate, which demonstrates that rather than disproving the policy. The 56.74 percent Belady figure in the equal-size results is a true optimum; this one is not.",
+  },
+  {
     title: "A policy with no learning at all beats every learned one",
     body: "The Score-only control uses the same scoring function with fixed weights and no learning. With the recency decay set to 1000 it reaches 47.2 and 47.0 percent on the two seeds, above every reinforcement learning variant here. That is the most important number on this page. It does not mean the RL is broken, it means that on this workload the scoring function was the whole story and the learning was not adding to it.",
   },
@@ -120,6 +128,8 @@ export const LIMITATIONS = [
 ];
 
 export const FUTURE = [
+  "Replace the synthetic sizes with the size column from a real trace, so size and popularity are correlated the way they are in production.",
+  "Let the agent learn the size exponent. That is a decision with real consequences, unlike the recency and frequency weights it was tuning before.",
   "Implement ARC and 2Q as baselines, and re-run everything against them.",
   "Run twenty or more seeds and report a proper interval instead of a point estimate.",
   "Tune on one workload and report on a different one.",

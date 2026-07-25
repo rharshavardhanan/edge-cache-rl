@@ -69,19 +69,31 @@ edge-cache-rl/
 │   │   ├── cache_simulator.py           # Core cache simulator with HIT/MISS logic
 │   │   ├── traffic_generator.py         # Zipf-distributed traffic generation
 │   │   ├── mixed_pattern_generator.py   # Mixed workload patterns
+│   │   ├── object_sizes.py              # Heavy-tailed object sizes
+│   │   ├── byte_cache_simulator.py      # Byte-limited cache, object + byte HR
 │   │   ├── evaluator.py                 # Policy comparison framework
 │   │   ├── visualizer.py                # Plot generation & analysis
 │   │   └── policies/
 │   │       ├── lru.py                   # Least Recently Used (classical)
 │   │       ├── lfu.py                   # Least Frequently Used (classical)
 │   │       ├── adaptive_rl_agent.py     # Adaptive RL with continuous learning
-│   │       └── asRL.py                  # Action-Space RL with Q-Learning
+│   │       ├── asRL.py                  # Action-Space RL with Q-Learning
+│   │       ├── score_only.py            # Same scoring, no learning (control)
+│   │       ├── score_only_size.py       # Score divided by size (size aware)
+│   │       ├── greedy_dual_size.py      # GreedyDual-Size (Cao and Irani, 1997)
+│   │       └── optimal.py               # Belady offline optimum (the ceiling)
 │   │
 │   ├── experiments/
 │   │   ├── run_comparison.py            # Basic comparison test
 │   │   ├── run_mixed_pattern_test.py    # Mixed workload test (recommended)
 │   │   ├── run_shift_analysis.py        # Pattern shift detection test
-│   │   └── export_timeseries.py         # Writes the series the website plots
+│   │   ├── export_timeseries.py         # Writes the series the website plots
+│   │   ├── diagnose.py                  # Ceiling, workload limits, score audit
+│   │   ├── ablation.py                  # Decay sweep, weight sweep, ablations
+│   │   ├── asrl_probe.py                # Action space and Q-value behaviour
+│   │   ├── final_compare.py             # Every candidate, both seeds
+│   │   ├── size_aware.py                # Object + byte hit rate with real sizes
+│   │   └── test_byte_simulator.py       # Correctness checks for the byte model
 │   │
 │   ├── demo_app/
 │   │   ├── server.py                    # FastAPI server (live demo entry point)
@@ -287,6 +299,93 @@ python3 research/experiments/diagnose.py        # ceiling, workload limits, scor
 python3 research/experiments/ablation.py        # decay sweep, weight sweep, term ablation
 python3 research/experiments/asrl_probe.py      # action space and Q-value behaviour
 python3 research/experiments/final_compare.py   # every candidate, both seeds
+```
+
+---
+
+## 📦 Objects with real sizes
+
+Everything above treats the cache as 125 identical slots. Real caches hold
+bytes, and real objects are wildly uneven. `research/src/object_sizes.py` gives
+every object a lognormal size (median 9.5 KB, p99
+678 KB, max 8 MB) and the
+largest one percent of objects account for
+30% of the total footprint.
+`ByteCacheSimulator` then limits the cache to
+6.31 MB rather than a number of slots, which is
+the same share of the catalogue the 125-slot cache held.
+
+Two metrics now exist and they disagree:
+
+- **object hit rate**, the share of requests served from cache, what a user feels
+- **byte hit rate**, the share of requested bytes served from cache, what the
+  origin bill and the WAN link feel
+
+| policy | seed 42 object HR | seed 42 byte HR | seed 123 object HR | seed 123 byte HR |
+|---|---|---|---|---|
+| *Offline approximation, not optimal* | *56.58%* | *45.47%* | *55.91%* | *51.57%* |
+| **Score-only/size^0.5** | **59.21%** | 22.56% | **54.58%** | 16.18% |
+| GreedyDual-Size(unit) | 56.28% | 24.53% | 53.16% | 24.01% |
+| Score-only/size^1 | 55.24% | 17.31% | 52.55% | 13.32% |
+| LFU | 52.77% | 37.68% | 50.17% | 44.66% |
+| Score-only (size blind) | 52.19% | 37.72% | 49.96% | 44.33% |
+| Adaptive-RL | 50.49% | 37.18% | 47.21% | 42.52% |
+| AS-RL | 48.77% | 36.24% | 46.58% | 42.08% |
+| LRU | 39.55% | 31.47% | 37.40% | 33.76% |
+| GreedyDual-Size(size) | 35.98% | 28.70% | 34.36% | 31.03% |
+
+### What this shows
+
+**The ranking inverted.** LFU was the worst policy at equal sizes (31.4%) and is
+the best size-blind policy once sizes are real. LRU went from second to last. A
+byte-limited cache punishes the random long tail without being told to, because
+those objects tend to be large, so the cache fills with small popular ones.
+
+**Dividing the score by size buys object hit rate and sells byte hit rate.**
+Size-aware policies hold about
+1,484 objects where
+size-blind ones hold about
+138, in the
+same 6.31 MB. Object hit rate rises and byte hit
+rate collapses. Nothing here wins both.
+
+**The scoring function beats the standard size-aware baseline on object hit
+rate**, on both seeds: 59.21%
+against GreedyDual-Size's 56.28%
+on seed 42, and 54.58%
+against 53.16% on
+seed 123. Beating GreedyDual-Size (Cao and Irani, 1997) is a more meaningful
+result than beating LRU.
+
+### Caveats, stated plainly
+
+- The offline reference is **not** optimal. Optimal caching with variable object
+  sizes is NP-hard, so it is furthest-next-use applied until the object fits. The
+  size-aware policy beats it on object hit rate on seed 42 but not on seed 123,
+  which is exactly what you expect from an approximation.
+- Sizes are synthetic and independent of popularity. In production they are
+  correlated, and that correlation is what a size-aware policy exploits. Using
+  the size column from a real trace is the highest-value next step.
+- `GreedyDual-Size(size)` targets byte hit rate and still loses to LFU on it
+  (28.70% against
+  37.68% on seed 42). With cost equal
+  to size its priority reduces to a constant, so it degenerates to insertion
+  order rather than to true LRU.
+
+### Why this matters for the RL
+
+The diagnosis above found the learning had nothing to act on: the three AS-RL
+modes scored within 0.44 points of each other. The size exponent is not like
+that. It swings object hit rate by about 7 points and byte hit rate by about 20,
+and the right value depends on which metric you are paid to optimise and on the
+traffic. That is the first decision in this project a learned policy has a
+defensible reason to make.
+
+Reproduce with:
+
+```bash
+python3 research/experiments/size_aware.py          # both seeds, all policies
+python3 research/experiments/test_byte_simulator.py # correctness checks
 ```
 
 ---

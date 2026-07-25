@@ -54,6 +54,18 @@ python3 ../research/experiments/export_timeseries.py
 cp ../research/results/timeseries_seed42.json lib/timeseries.json
 ```
 
+## Object sizes
+
+The `#sizes` section runs on `lib/size_aware.json`, produced by
+`../research/experiments/size_aware.py`. Objects there have heavy-tailed sizes
+and the cache is limited by bytes, so two metrics exist and disagree: object hit
+rate and byte hit rate. The scatter plots one against the other because both are
+percentages of the same kind, which makes a single pair of axes honest.
+
+The byte simulator is validated against the slot simulator: with uniform sizes
+it reproduces the old numbers exactly. See
+`../research/experiments/test_byte_simulator.py`.
+
 ## Colour
 
 Series colours are the validated categorical slots from the data-viz palette, in

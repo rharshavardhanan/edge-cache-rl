@@ -7,6 +7,7 @@ const LINKS = [
   { href: "#video", label: "Explainer" },
   { href: "#method", label: "Method" },
   { href: "#results", label: "Results" },
+  { href: "#sizes", label: "Sizes" },
   { href: "#limits", label: "Limits" },
   { href: "#uses", label: "Uses" },
   { href: "#refs", label: "References" },

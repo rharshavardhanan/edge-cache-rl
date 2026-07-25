@@ -8,6 +8,7 @@ import { ExplainerPlayer } from "./ExplainerPlayer";
 import { LatencyScale, SeedTable, WorkloadBar } from "./charts";
 import { HitRateChart } from "./HitRateChart";
 import { DecaySweep, ScoreTermBars } from "./Findings";
+import { SizeTradeoff } from "./SizeTradeoff";
 import { Counter, Meter, Reveal } from "./ui";
 import {
   AS_RL_ACTIONS,
@@ -20,6 +21,7 @@ import {
 import { APPLICATIONS, FUTURE, LIMITATIONS, POLICIES } from "@/lib/content";
 import { REFERENCES, REF_GROUPS } from "@/lib/refs";
 import findings from "@/lib/findings.json";
+import sizeAware from "@/lib/size_aware.json";
 
 const Section = ({ id, children, className = "" }) => (
   <section id={id} className={`py-24 sm:py-32 ${className}`}>
@@ -566,6 +568,128 @@ export function ResultsSection() {
               turns into a claim it cannot support.
             </p>
           </div>
+        </div>
+      </Reveal>
+    </Section>
+  );
+}
+
+export function SizeSection() {
+  const s42 = sizeAware["42"];
+  const stats = s42.size_stats;
+  const p = s42.policies;
+  const best = (metric) =>
+    Object.entries(p).sort((a, b) => b[1][metric] - a[1][metric])[0];
+  const [bestObjName, bestObj] = best("object_hit_rate");
+  const [bestByteName, bestByte] = best("byte_hit_rate");
+
+  return (
+    <Section id="sizes" className="border-t border-line">
+      <Reveal>
+        <H2>Then I made the objects different sizes</H2>
+        <Lede>
+          Everything above treats the cache as {CONFIG.cacheCapacity} identical
+          slots. Real caches hold bytes, and real objects are wildly uneven: here
+          the median is {(stats.median_bytes / 1024).toFixed(1)} KB, but the
+          largest one percent of objects take up{" "}
+          {(stats.top1pct_share_of_bytes * 100).toFixed(0)} percent of all the
+          space. The cache is now {(s42.capacity_bytes / 1e6).toFixed(2)} MB
+          rather than a number of slots.
+        </Lede>
+        <Lede>
+          That splits the score in two. Object hit rate is how often a request is
+          served fast. Byte hit rate is how much data you avoided fetching, which
+          is the number an origin bill is written against. They disagree, and no
+          policy here wins both.
+        </Lede>
+      </Reveal>
+
+      <Reveal delay={0.12} className="mt-14">
+        <SizeTradeoff />
+      </Reveal>
+
+      <Reveal delay={0.14} className="mt-14">
+        <div className="grid gap-4 lg:grid-cols-2">
+          <div className="contents">
+            <div className="rounded-tile border border-line bg-raised p-7 sm:p-9">
+              <h3 className="text-lg font-semibold tracking-tight text-ink">
+                The ranking inverted
+              </h3>
+              <p className="mt-3 text-[0.95rem] leading-relaxed text-ink-2">
+                LFU was the worst policy when every object was one slot, at 31.4
+                percent. With real sizes it is the best size-blind policy at{" "}
+                <span className="tnum font-semibold text-ink">
+                  {(p["LFU"].object_hit_rate * 100).toFixed(1)}%
+                </span>
+                , and LRU fell to last. A byte-limited cache punishes the random
+                long tail on its own, because those objects tend to be large, so
+                the cache fills with small popular ones. That is what LFU pins
+                and what LRU keeps throwing away.
+              </p>
+              <p className="mt-4 text-sm leading-relaxed text-ink-3">
+                The byte simulator reproduces the slot results exactly when every
+                object is given the same size, so this is caused by size, not by
+                a change of simulator.
+              </p>
+            </div>
+
+            <div className="rounded-tile border border-line bg-raised p-7 sm:p-9">
+              <h3 className="text-lg font-semibold tracking-tight text-ink">
+                Same bytes, ten times the objects
+              </h3>
+              <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-5">
+                <div>
+                  <dt className="text-xs text-ink-3">Size blind, resident</dt>
+                  <dd className="tnum mt-1 text-2xl font-semibold text-ink">
+                    {p["Score-only (size blind)"].objects_resident.toLocaleString("en-US")}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-ink-3">Size aware, resident</dt>
+                  <dd className="tnum mt-1 text-2xl font-semibold text-ink">
+                    {p["Score-only/size^0.5"].objects_resident.toLocaleString("en-US")}
+                  </dd>
+                </div>
+              </dl>
+              <p className="mt-5 text-[0.95rem] leading-relaxed text-ink-2">
+                Dividing the score by size makes the policy prefer cheap objects,
+                so the same {(s42.capacity_bytes / 1e6).toFixed(2)} MB holds far
+                more of them. Object hit rate climbs to{" "}
+                <span className="tnum font-semibold text-ink">
+                  {(bestObj.object_hit_rate * 100).toFixed(1)}%
+                </span>{" "}
+                and byte hit rate falls to{" "}
+                <span className="tnum font-semibold text-ink">
+                  {(bestObj.byte_hit_rate * 100).toFixed(1)}%
+                </span>
+                . You are choosing which number to be good at.
+              </p>
+            </div>
+          </div>
+        </div>
+      </Reveal>
+
+      <Reveal delay={0.1} className="mt-12">
+        <div className="rounded-tile border border-line-strong bg-raised p-7 sm:p-9">
+          <h3 className="text-lg font-semibold tracking-tight text-ink">
+            Why this is the version worth building on
+          </h3>
+          <p className="mt-3 max-w-[75ch] text-[0.95rem] leading-relaxed text-ink-2">
+            The diagnosis above found the learning had nothing to act on: the
+            three AS-RL modes scored within 0.44 points of each other, so there
+            was no decision worth making. Size changes that. The best setting
+            genuinely depends on what you are optimising and on the traffic, and
+            no fixed exponent is right everywhere. That is a real decision, and
+            it is the first thing in this project a learned policy would have a
+            defensible reason to make.
+          </p>
+          <p className="mt-4 max-w-[75ch] text-sm leading-relaxed text-ink-3">
+            The dashed reference is an approximation. Optimal caching with
+            variable object sizes is NP-hard, and the size-aware policy beats the
+            approximation on object hit rate, which is the proof that it is not a
+            true ceiling. Sizes here are still synthetic; using the size column
+            from a real trace is the next step.
+          </p>
         </div>
       </Reveal>
     </Section>

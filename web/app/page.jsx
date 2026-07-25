@@ -10,6 +10,7 @@ import {
   RefsSection,
   ResultStrip,
   ResultsSection,
+  SizeSection,
   UsesSection,
   VideoSection,
 } from "@/components/sections";
@@ -27,6 +28,7 @@ export default function Page() {
         <PolicySection />
         <ExperimentSection />
         <ResultsSection />
+        <SizeSection />
         <LimitsSection />
         <UsesSection />
         <RefsSection />
