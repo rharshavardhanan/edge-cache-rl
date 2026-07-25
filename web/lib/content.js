@@ -82,8 +82,20 @@ export const APPLICATIONS = [
 
 export const LIMITATIONS = [
   {
+    title: "A policy with no learning at all beats every learned one",
+    body: "The Score-only control uses the same scoring function with fixed weights and no learning. With the recency decay set to 1000 it reaches 47.2 and 47.0 percent on the two seeds, above every reinforcement learning variant here. That is the most important number on this page. It does not mean the RL is broken, it means that on this workload the scoring function was the whole story and the learning was not adding to it.",
+  },
+  {
+    title: "The recency decay was wrong by a factor of about 25",
+    body: "The score used exp(-recency / 20) while the median recency of a cached item is 492, so that term evaluated to about 1e-11 and the weight multiplying it did nothing. Fixing the scale moved AS-RL from 36.05 to 44.26 percent. Every earlier claim I made about learned weights was really a claim about a term that had underflowed to zero.",
+  },
+  {
     title: "One of my own reported numbers did not reproduce",
-    body: "Re-running the committed code to build this page put AS-RL at 36.05 percent on seed 42. My README says about 42.3 percent. LRU, LFU and Adaptive-RL all reproduced to five decimal places in that same run, so this is not a general nondeterminism problem, it is one stale number I never re-checked after changing the agent. I have left the README figure visible on this page rather than quietly correcting it.",
+    body: "Re-running the committed code put AS-RL at 36.05 percent on seed 42, where my README claimed about 42.3. LRU, LFU and Adaptive-RL reproduced to five decimal places in that same run, so it was one stale number rather than nondeterminism. The 44.26 percent shown now is after the decay fix.",
+  },
+  {
+    title: "Fixing the decay makes Adaptive-RL worse and I cannot explain why",
+    body: "The same fix that gains AS-RL 8.2 points costs Adaptive-RL 5.2. My hypothesis was its shift-detection branch, which multiplies the recency score by three and would have been harmless while that score was 1e-11. Removing the multiplier did not recover the loss: 41.31 and 41.25 percent across the seeds. So the hypothesis is wrong and the cause is still open. Adaptive-RL is left unchanged rather than patched on a guess.",
   },
   {
     title: "Two seeds cannot support a confidence interval",

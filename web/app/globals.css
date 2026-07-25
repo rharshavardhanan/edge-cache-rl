@@ -13,6 +13,7 @@
      2 orange -> LFU
      3 aqua   -> Adaptive-RL   (also the page accent)
      4 yellow -> AS-RL
+     5 magenta -> Score-only (the no-learning control)
 --------------------------------------------------------------------------- */
 
 @theme inline {
@@ -31,6 +32,7 @@
   --color-s-lfu: var(--s-lfu);
   --color-s-rl: var(--s-rl);
   --color-s-asrl: var(--s-asrl);
+  --color-s-ctrl: var(--s-ctrl);
 
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
@@ -54,6 +56,7 @@
   --s-lfu: #d95926;
   --s-rl: #199e70;
   --s-asrl: #c98500;
+  --s-ctrl: #d55181;
 
   /* Accent is the Adaptive-RL hue, stepped up for UI use on near-black. */
   --accent: #21c98d;
@@ -78,6 +81,7 @@
     --s-lfu: #eb6834;
     --s-rl: #1baf7a;
     --s-asrl: #eda100;
+    --s-ctrl: #e87ba4;
 
     --accent: #12855d;
     --accent-ink: #0f6f4d;
@@ -100,6 +104,7 @@
   --s-lfu: #eb6834;
   --s-rl: #1baf7a;
   --s-asrl: #eda100;
+  --s-ctrl: #e87ba4;
 
   --accent: #12855d;
   --accent-ink: #0f6f4d;

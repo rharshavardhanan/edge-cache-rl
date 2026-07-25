@@ -23,6 +23,8 @@ from policies.lru import LRU  # noqa: E402
 from policies.lfu import LFU  # noqa: E402
 from policies.adaptive_rl_agent import AdaptiveRLAgent  # noqa: E402
 from policies.asRL import ActionSpaceRL  # noqa: E402
+from policies.score_only import ScoreOnly  # noqa: E402
+from policies.optimal import belady_hit_rate  # noqa: E402
 
 NUM_CONTENTS = 10000
 TOTAL_REQUESTS = 150000
@@ -56,12 +58,17 @@ def main() -> None:
             hit_window=400,
             seed=SEED,
         ),
+        ScoreOnly(),
     ]
 
     evaluator = Evaluator(cache_capacity=CACHE_CAPACITY)
     results = evaluator.compare_policies(policies, requests, WINDOW_SIZE)
 
+    optimal = belady_hit_rate(requests, CACHE_CAPACITY)
+    print(f"\nBelady optimal: {optimal:.4%}")
+
     payload = {
+        "belady_optimal": optimal,
         "config": {
             "num_contents": NUM_CONTENTS,
             "total_requests": TOTAL_REQUESTS,

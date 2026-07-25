@@ -7,10 +7,10 @@ import {
 import { ExplainerPlayer } from "./ExplainerPlayer";
 import { LatencyScale, SeedTable, WorkloadBar } from "./charts";
 import { HitRateChart } from "./HitRateChart";
+import { DecaySweep, ScoreTermBars } from "./Findings";
 import { Counter, Meter, Reveal } from "./ui";
 import {
   AS_RL_ACTIONS,
-  AS_RL_RERUN,
   CONFIG,
   FINAL_STATE,
   MEANS,
@@ -19,6 +19,7 @@ import {
 } from "@/lib/data";
 import { APPLICATIONS, FUTURE, LIMITATIONS, POLICIES } from "@/lib/content";
 import { REFERENCES, REF_GROUPS } from "@/lib/refs";
+import findings from "@/lib/findings.json";
 
 const Section = ({ id, children, className = "" }) => (
   <section id={id} className={`py-24 sm:py-32 ${className}`}>
@@ -419,12 +420,22 @@ export function ResultsSection() {
           Measured, not estimated
         </p>
         <H2>
-          <span className="mt-5 block">The learned policy pulls ahead early</span>
+          <span className="mt-5 block">
+            Everything lands between LRU and the ceiling
+          </span>
         </H2>
         <Lede>
           Cumulative hit rate, sampled every{" "}
           {CONFIG.windowSize.toLocaleString("en-US")} requests on seed{" "}
-          {CONFIG.seeds[0]}. All four policies replayed the identical stream.
+          {CONFIG.seeds[0]}, against Belady&rsquo;s optimal offline policy. Only
+          about 57 percent is reachable at all, because roughly 40 percent of
+          this workload is random traffic over 9,550 items and a 125-item cache
+          cannot hold it.
+        </Lede>
+        <Lede>
+          The dashed line is the control: the same scoring function with fixed
+          weights and no learning. It finishes within 0.35 points of both
+          learned policies, which is the uncomfortable part of this result.
         </Lede>
       </Reveal>
 
@@ -432,33 +443,54 @@ export function ResultsSection() {
         <HitRateChart />
       </Reveal>
 
-      {}
-      <Reveal delay={0.1} className="mt-14">
-        <div className="grid gap-8 rounded-tile border border-s-asrl/35 bg-raised p-7 sm:grid-cols-[auto_1fr] sm:gap-12 sm:p-9">
-          <div>
-            <p className="text-xs text-ink-3">AS-RL, seed {AS_RL_RERUN.seed}</p>
-            <p className="tnum mt-2 text-4xl font-semibold tracking-tight text-ink">
-              {(AS_RL_RERUN.hitRate * 100).toFixed(2)}%
-            </p>
-            <p className="tnum mt-3 text-sm text-ink-3">
-              README claims {(AS_RL_RERUN.readmeClaim * 100).toFixed(1)}%
-            </p>
-          </div>
-          <div>
-            <h3 className="text-lg font-semibold tracking-tight text-ink">
-              A number of mine that did not reproduce
-            </h3>
-            <p className="mt-3 max-w-[62ch] text-[0.95rem] leading-relaxed text-ink-2">
-              Building this page meant re-running the committed code. LRU, LFU
-              and Adaptive-RL came back identical to the stored results to five
-              decimal places. AS-RL did not: it landed six points below what my
-              README reports. The Q-learner ended up parked on{" "}
-              <span className="font-mono text-ink">
-                {AS_RL_RERUN.finalAction}
-              </span>{" "}
-              with only {AS_RL_RERUN.qStates} of its 15 states ever visited. The
-              measured value is the one used everywhere on this page.
-            </p>
+      <Reveal delay={0.1} className="mt-16">
+        <div className="rounded-tile border border-line-strong bg-raised p-7 sm:p-10">
+          <h3 className="text-xl font-semibold tracking-tight text-ink sm:text-2xl">
+            The recency term had underflowed to zero
+          </h3>
+          <div className="mt-8 grid gap-10 lg:grid-cols-2 lg:gap-16">
+            <div>
+              <p className="max-w-[58ch] text-[0.95rem] leading-relaxed text-ink-2">
+                The score is{" "}
+                <code className="rounded bg-bg px-1.5 py-0.5 font-mono text-[0.85em] text-ink">
+                  wR &middot; exp(-recency / 20) + wF &middot; log1p(frequency)
+                </code>
+                . Instrumenting it at eviction time showed the median recency of
+                a cached item is{" "}
+                <span className="tnum font-semibold text-ink">
+                  {findings.scoreAudit.median_recency_of_cached_item}
+                </span>
+                , so that first term evaluates to about 1e-11. It is zero for{" "}
+                <span className="tnum font-semibold text-ink">
+                  {findings.scoreAudit.recency_term[
+                    "pct_effectively_zero_below_1e-6"
+                  ].toFixed(0)}
+                  %
+                </span>{" "}
+                of cached items. The weight the agents spend their whole run
+                tuning was multiplying nothing.
+              </p>
+              <div className="mt-8">
+                <ScoreTermBars />
+              </div>
+            </div>
+
+            <div>
+              <p className="text-sm font-semibold text-ink">
+                Changing only the decay constant, with no learning at all
+              </p>
+              <div className="mt-6">
+                <DecaySweep />
+              </div>
+              <p className="mt-7 max-w-[52ch] border-t border-line pt-6 text-[0.95rem] leading-relaxed text-ink-2">
+                Setting it to 1000 is worth{" "}
+                <span className="font-semibold text-ink">11.8 points</span>. The
+                curve turns over again at 5000, where the term goes flat and
+                stops carrying information, so this is a real optimum rather
+                than a monotonic artefact. Correcting the scale is what moved
+                AS-RL from 36.05 to 44.26 percent.
+              </p>
+            </div>
           </div>
         </div>
       </Reveal>

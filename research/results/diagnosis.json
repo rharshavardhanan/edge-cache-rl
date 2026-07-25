@@ -1,0 +1,42 @@
+{
+ "config": {
+  "num_contents": 10000,
+  "total_requests": 150000,
+  "capacity": 125,
+  "seed": 42
+ },
+ "workload_limits": {
+  "total_requests": 150000,
+  "distinct_items": 9766,
+  "singleton_items": 112,
+  "compulsory_misses": 9766,
+  "compulsory_miss_pct": 6.510666666666666,
+  "max_possible_hit_rate": 93.48933333333333,
+  "singleton_request_pct": 0.07466666666666667
+ },
+ "belady_optimal_hit_rate": 0.56742,
+ "belady_crosscheck_20k": {
+  "fast": 0.5855,
+  "simple": 0.5855
+ },
+ "score_term_audit": {
+  "sampled_cache_entries": 24250,
+  "median_recency_of_cached_item": 492.0,
+  "pct_cached_items_with_recency_over_100": 76.91134020618556,
+  "recency_term": {
+   "mean": 0.04591578736258954,
+   "median": 1.2431026594325314e-11,
+   "pct_effectively_zero_below_1e-6": 60.95257731958763
+  },
+  "frequency_term": {
+   "mean": 1.8960267407317843,
+   "median": 1.9934426486833345
+  },
+  "bonus_term": {
+   "mean": 5.5924563236266,
+   "pct_nonzero": 11.068041237113402
+  },
+  "evictions": 97495,
+  "pct_evictions_with_any_bonus_active": 100.0
+ }
+}

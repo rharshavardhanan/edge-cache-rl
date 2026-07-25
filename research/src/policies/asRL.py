@@ -35,6 +35,19 @@ class ActionSpaceRL:
 
         self.rng = random.Random(seed)
 
+        # Recency scale for the exp() decay below.
+        #
+        # This used to be hard-coded to 20. The median recency of a cached item
+        # on the mixed workload is about 492, so exp(-492/20) is roughly 1e-11:
+        # the recency term underflowed to zero for ~61% of cached items and the
+        # weight multiplying it did nothing. That is why all three actions
+        # scored within 0.44 pp of each other.
+        #
+        # Tracking the median recency the cache actually shows keeps the term
+        # informative without hard-coding a constant tuned to one workload.
+        # See research/experiments/ablation.py and diagnose.py.
+        self.recency_scale = 200.0
+        self.scale_alpha = 0.01
 
         self.actions = [
             Action("RecencyHeavy", 0.85, 0.15),
@@ -61,7 +74,7 @@ class ActionSpaceRL:
         recency = current_time - meta["last_used"]
         frequency = meta["frequency"]
 
-        recency_score = np.exp(-recency / 20.0)
+        recency_score = np.exp(-recency / self.recency_scale)
         freq_score = np.log1p(frequency)
 
         # Simple "trend" bonus: boost recently active items.
@@ -71,10 +84,21 @@ class ActionSpaceRL:
 
         return action.recency_weight * recency_score + action.frequency_weight * freq_score + bonus
 
+    def _track_recency_scale(self, cache: Dict[int, Dict[str, Any]], current_time: int) -> None:
+        """Follow the median recency the cache actually shows."""
+        if not cache:
+            return
+        median_recency = float(
+            np.median([current_time - m["last_used"] for m in cache.values()])
+        )
+        self.recency_scale += self.scale_alpha * (median_recency - self.recency_scale)
+        self.recency_scale = max(1.0, self.recency_scale)
+
     def evict(self, cache: Dict[int, Dict[str, Any]], current_time: int) -> Optional[int]:
         if not cache:
             return None
 
+        self._track_recency_scale(cache, current_time)
         action = self.actions[self.action_idx]
         victim = min(
             cache.items(),

@@ -35,7 +35,13 @@ re-runs the committed simulator. Two things came out of that re-run and both are
 reported on the page:
 
 - LRU, LFU and Adaptive-RL reproduce their recorded numbers to five decimals.
-- AS-RL does not. It measures 36.05% where the project README claims about 42.3%.
+- AS-RL measured 36.05% where the README claimed about 42.3%. Diagnosing that
+  turned up a scale bug in the shared scoring function: `exp(-recency / 20)`
+  against a median recency of 492 underflows to about 1e-11, so the recency
+  weight multiplied nothing. Fixing the scale moved AS-RL to 44.26%.
+- The site now also plots `Score-only`, the same scoring function with no
+  learning at all. It finishes within 0.35 pp of both learned policies, and at
+  a fixed decay of 1000 it beats them outright. See the root README.
 
 The site also plots the hit-rate series natively instead of showing
 `../research/results/hit_rate_comparison.png`, because that image draws Adaptive-RL and

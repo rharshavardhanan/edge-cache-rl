@@ -1,0 +1,22 @@
+{
+ "asrl_hit_rate": 0.3633866666666667,
+ "action_distribution": {
+  "RecencyHeavy": 647,
+  "Balanced": 499,
+  "FrequencyHeavy": 354
+ },
+ "n_decisions": 1500,
+ "q_stats": {
+  "min": 0.0,
+  "max": 0.9999999999999998,
+  "mean": 0.17184817580573464,
+  "std": 0.2195620903292,
+  "pct_saturated": 6.488888888888889
+ },
+ "corr_q_vs_true_interval_hit_rate": 0.1811331613979969,
+ "fixed_action_hit_rates": {
+  "RecencyHeavy": 0.3454466666666667,
+  "Balanced": 0.3492,
+  "FrequencyHeavy": 0.34481333333333336
+ }
+}

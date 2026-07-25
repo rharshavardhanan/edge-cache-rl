@@ -50,14 +50,19 @@ export const RL_VS_LFU_GAP = {
 
 export const REPRODUCIBLE_SAME_SEED = true;
 
-export const AS_RL_RERUN = {
-  hitRate: 0.3604866666666667,
-  latency: 131.50755333333333,
+export const AS_RL = {
+  beforeFix: 0.3604866666666667,
+  afterFix: 0.4426466666666667,
   readmeClaim: 0.423,
-  qStates: 11,
-  finalAction: "RecencyHeavy",
   seed: 42,
 };
+
+export const SCORE_ONLY = {
+  adaptiveScale: { seed42: 0.4391733333333333, seed123: 0.4492333333333333 },
+  decay1000: { seed42: 0.47234, seed123: 0.4702666666666667 },
+};
+
+export const BELADY = { seed42: 0.56742, seed123: 0.5686333333333333 };
 
 export const FINAL_STATE = {
   adaptiveRl: {

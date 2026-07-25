@@ -191,13 +191,8 @@ Adaptive-RL vs LRU: +9.6 percentage points
 Adaptive-RL vs LFU: +12.9 percentage points
 ```
 
-> **Two figures in the block above are stale.** Re-running the committed code on
-> seed 42 (`research/experiments/export_timeseries.py`) gives **AS-RL 36.05%**,
-> not 42.3%, and Adaptive-RL finishing at **recency 0.90 / frequency 0.10 with a
-> shift detected**, not 0.65 / 0.35 with none. LRU, LFU and Adaptive-RL hit rates
-> all reproduce to five decimal places in the same run, so this is two
-> out-of-date numbers rather than a nondeterminism problem. The website reports
-> the measured values.
+> **The block above predates the diagnosis below and its AS-RL and weight
+> figures are stale.** See "What the diagnosis found".
 
 ### 2. Run Basic Comparison
 
@@ -226,6 +221,73 @@ Then:
 - **Phone**: Open `http://<laptop-ip>:8000/client` (e.g., `http://192.168.1.10:8000/client`)
 
 Send requests from your phone and watch all policies respond in real-time!
+
+---
+
+## 🔬 What the diagnosis found
+
+The hit rates in this project were much lower than they should have been. The
+cause was one constant, not the reinforcement learning.
+
+**The recency term had underflowed to zero.** Items were scored with
+`wR * exp(-recency / 20) + wF * log1p(frequency) + bonus`. Instrumenting the
+eviction path showed the median recency of a cached item is **492**, so
+`exp(-492/20)` is about `1e-11`. The term was effectively zero for **61%** of
+cached items, and the weight `wR` that both agents spend their whole run tuning
+was multiplying nothing.
+
+Sweeping only that constant, with no learning anywhere:
+
+| recency decay | hit rate |
+|---|---|
+| 20 (original) | 35.44% |
+| 500 | 46.99% |
+| **1000** | **47.23%** |
+| 5000 | 35.17% |
+
+**The learning had nothing to act on.** Because `wR` multiplied a dead term:
+
+- sweeping `wR` from 0.1 to 0.9 moved the hit rate 34.5% to 36.0%, non-monotonically
+- AS-RL's three actions run standalone scored 34.48%, 34.92%, 34.54%, a spread of
+  **0.44 pp across the entire action space**
+- at decay 20, *removing* the recency term **improved** the result by 0.96 pp
+
+**There was no ceiling to compare against.** Belady's optimal offline policy on
+this trace reaches **56.74%**, because about 40% of the workload is uniform
+random over 9,550 items and a 125-item cache cannot hold it. 44% was never
+mediocre; it is 41% of the way from LRU to the best any policy could do.
+
+### Results after the fix (seed 42, and seed 123)
+
+| policy | seed 42 | seed 123 | share of LRU to optimal headroom |
+|---|---|---|---|
+| Belady optimal | 56.74% | 56.86% | 100% |
+| Score-only, decay 1000, **no learning** | **47.23%** | **47.03%** | 55.9% / 54.3% |
+| AS-RL (after fix) | 44.26% | 44.27% | 42.1% / 41.4% |
+| Adaptive-RL | 44.09% | 41.81% | 41.3% / 30.0% |
+| Score-only, adaptive scale, no learning | 43.92% | 44.92% | 40.5% / 44.5% |
+| LRU | 35.19% | 35.36% | 0% |
+| LFU | 31.40% | 31.67% | negative |
+
+**A policy with no learning at all wins on both seeds.** That is the honest
+headline. The scoring function, not the reinforcement learning, was producing
+the result. The defensible claim from this project is that a scale bug in the
+scoring function mattered more than the learning did.
+
+Two caveats on the table. `decay=1000` was tuned on the same workload it is
+reported on, so the adaptive-scale row is the more trustworthy no-learning
+number. And the fix that gains AS-RL 8.2 points **costs Adaptive-RL 5.2**; the
+obvious explanation (its shift-detection branch triples the recency score) tested
+false, so `adaptive_rl_agent.py` is deliberately left unchanged.
+
+Reproduce all of this with:
+
+```bash
+python3 research/experiments/diagnose.py        # ceiling, workload limits, score audit
+python3 research/experiments/ablation.py        # decay sweep, weight sweep, term ablation
+python3 research/experiments/asrl_probe.py      # action space and Q-value behaviour
+python3 research/experiments/final_compare.py   # every candidate, both seeds
+```
 
 ---
 

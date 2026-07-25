@@ -3,6 +3,7 @@
 import { motion, useReducedMotion } from "motion/react";
 import { useId, useState } from "react";
 import series from "@/lib/timeseries.json";
+import findings from "@/lib/findings.json";
 
 const W = 1000;
 const H = 420;
@@ -11,8 +12,9 @@ const PAD = { top: 24, right: 132, bottom: 44, left: 52 };
 const SERIES = [
   { key: "LRU", color: "var(--s-lru)" },
   { key: "LFU", color: "var(--s-lfu)" },
-  { key: "Adaptive-RL", color: "var(--s-rl)", emphasis: true },
-  { key: "AS-RL", color: "var(--s-asrl)" },
+  { key: "Adaptive-RL", color: "var(--s-rl)" },
+  { key: "AS-RL", color: "var(--s-asrl)", emphasis: true },
+  { key: "Score-only", color: "var(--s-ctrl)", control: true },
 ];
 
 const data = series.series;
@@ -21,7 +23,8 @@ const windowSize = series.config.window_size;
 const pointCount = data.LRU.hit_rate_history.length;
 const totalRequests = series.config.total_requests;
 
-const Y_MAX = 0.5;
+const OPT = findings.beladyOptimal["42"];
+const Y_MAX = 0.6;
 const plotW = W - PAD.left - PAD.right;
 const plotH = H - PAD.top - PAD.bottom;
 
@@ -31,7 +34,7 @@ const yOf = (v) => PAD.top + (1 - v / Y_MAX) * plotH;
 const pathFor = (values) =>
   values.map((v, i) => `${i === 0 ? "M" : "L"}${xOf(i).toFixed(2)},${yOf(v).toFixed(2)}`).join(" ");
 
-const Y_TICKS = [0, 0.1, 0.2, 0.3, 0.4, 0.5];
+const Y_TICKS = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6];
 const X_TICKS = [0, 30, 60, 90, 120, 149];
 
 const LABEL_GAP = 34;
@@ -68,7 +71,7 @@ export function HitRateChart() {
           viewBox={`0 0 ${W} ${H}`}
           className="h-auto w-full min-w-[36rem]"
           role="img"
-          aria-label="Cumulative cache hit rate against number of requests for LRU, LFU, Adaptive-RL and AS-RL on seed 42. Adaptive-RL finishes highest at 44.1 percent, then AS-RL at 36.0, LRU at 35.2 and LFU at 31.4."
+          aria-label="Cumulative cache hit rate against number of requests on seed 42, with Belady's optimal at 56.7 percent drawn as a ceiling. AS-RL finishes at 44.3 percent, Adaptive-RL at 44.1, the no-learning Score-only control at 43.9, LRU at 35.2 and LFU at 31.4."
           onMouseLeave={() => setHover(null)}
         >
           <defs>
@@ -122,6 +125,35 @@ export function HitRateChart() {
           ))}
 
           {}
+          <g>
+            <line
+              x1={PAD.left}
+              x2={PAD.left + plotW}
+              y1={yOf(OPT)}
+              y2={yOf(OPT)}
+              stroke="var(--ink-3)"
+              strokeWidth={1.5}
+              strokeDasharray="6 4"
+            />
+            <text
+              x={PAD.left + 8}
+              y={yOf(OPT) - 9}
+              fill="var(--ink-2)"
+              fontSize={12.5}
+              fontWeight={550}
+            >
+              Belady optimal, {(OPT * 100).toFixed(1)}%
+            </text>
+            <text
+              x={PAD.left + 8}
+              y={yOf(OPT) + 15}
+              fill="var(--ink-3)"
+              fontSize={11.5}
+            >
+              nothing can do better on this trace
+            </text>
+          </g>
+
           <g clipPath={`url(#${clipId})`}>
             {SERIES.map((s, si) => {
               const dimmed = focused !== null && focused !== s.key;
@@ -132,6 +164,7 @@ export function HitRateChart() {
                   fill="none"
                   stroke={s.color}
                   strokeWidth={s.emphasis ? 2.75 : 2}
+                  strokeDasharray={s.control ? "5 3" : undefined}
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   style={{ opacity: dimmed ? 0.22 : 1 }}

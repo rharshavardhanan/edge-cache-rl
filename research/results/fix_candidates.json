@@ -1,0 +1,10 @@
+{
+ "LRU (baseline)": 0.35191333333333336,
+ "LFU (baseline)": 0.31404666666666664,
+ "AS-RL (committed)": 0.3604866666666667,
+ "AS-RL (RC1 scale)": 0.4426466666666667,
+ "AS-RL (RC2 credit)": 0.35466,
+ "AS-RL (both)": 0.41964666666666667,
+ "Adaptive-RL (committed)": 0.44092,
+ "Adaptive-RL (RC1 scale)": 0.38881333333333334
+}
