@@ -4,14 +4,14 @@ __pycache__/
 *$py.class
 *.so
 .Python
-build/
-develop-eggs/
-dist/
-downloads/
+/build/
+/develop-eggs/
+/dist/
+/downloads/
 eggs/
 .eggs/
-lib/
-lib64/
+/lib/
+/lib64/
 parts/
 sdist/
 var/
@@ -56,3 +56,6 @@ htmlcov/
 # OS
 .DS_Store
 Thumbs.db
+
+# Playwright MCP scratch
+.playwright-mcp/

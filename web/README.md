@@ -1,0 +1,70 @@
+# Edge Cache RL, project site
+
+The presentation site for the Edge Cache RL experiment. Next.js (App Router, JSX),
+Tailwind v4, Remotion for the explainer film, React Three Fiber for the cache wall.
+
+## Run
+
+```bash
+npm install
+npm run dev          # http://localhost:3000
+npm run build
+```
+
+## The explainer film
+
+The video is a real Remotion composition. The page embeds it through
+`@remotion/player`, so what plays in the browser is the same code the renderer
+turns into a file. There is no separate "web version" to drift out of sync.
+
+```bash
+npm run video:studio   # edit the composition visually
+npm run video:render   # writes public/explainer.mp4
+```
+
+Composition source is in `video/`. Every scene timing lives in `video/theme.js`.
+
+## Where the numbers come from
+
+Nothing on the page is typed in by hand. `lib/data.js` holds values taken from
+the JSON artefacts in `../results/`, and `lib/timeseries.json` is a copy of
+`../results/timeseries_seed42.json`.
+
+That timeseries file is produced by `../experiments/export_timeseries.py`, which
+re-runs the committed simulator. Two things came out of that re-run and both are
+reported on the page:
+
+- LRU, LFU and Adaptive-RL reproduce their recorded numbers to five decimals.
+- AS-RL does not. It measures 36.05% where the project README claims about 42.3%.
+
+The site also plots the hit-rate series natively instead of showing
+`results/hit_rate_comparison.png`, because that image draws Adaptive-RL and
+AS-RL in the same grey and the two cannot be told apart.
+
+Regenerate with:
+
+```bash
+python3 ../experiments/export_timeseries.py
+cp ../results/timeseries_seed42.json lib/timeseries.json
+```
+
+## Colour
+
+Series colours are the validated categorical slots from the data-viz palette, in
+fixed order: blue LRU, orange LFU, aqua Adaptive-RL, yellow AS-RL. The page accent
+is the Adaptive-RL hue. Both themes live in `app/globals.css`; dark is the default
+and the toggle stamps `data-theme` on `<html>`.
+
+In light mode two series sit below 3:1 against the surface. That is a documented
+warning in the palette, and the relief it requires is present: every line carries
+a direct label with its value, and the full table view is in the same section.
+
+## Checks
+
+```bash
+BASE=http://localhost:3000 node scripts/shots.mjs   # section screenshots
+BASE=http://localhost:3000 node scripts/a11y.mjs    # reduced motion, console errors
+```
+
+Both need a running server. `shots.mjs` also takes `THEME`, `WIDTH`, `HEIGHT`
+and `TARGETS`.
