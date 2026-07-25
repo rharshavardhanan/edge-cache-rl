@@ -27,10 +27,10 @@ Composition source is in `video/`. Every scene timing lives in `video/theme.js`.
 ## Where the numbers come from
 
 Nothing on the page is typed in by hand. `lib/data.js` holds values taken from
-the JSON artefacts in `../results/`, and `lib/timeseries.json` is a copy of
-`../results/timeseries_seed42.json`.
+the JSON artefacts in `../research/results/`, and `lib/timeseries.json` is a copy of
+`../research/results/timeseries_seed42.json`.
 
-That timeseries file is produced by `../experiments/export_timeseries.py`, which
+That timeseries file is produced by `../research/experiments/export_timeseries.py`, which
 re-runs the committed simulator. Two things came out of that re-run and both are
 reported on the page:
 
@@ -38,14 +38,14 @@ reported on the page:
 - AS-RL does not. It measures 36.05% where the project README claims about 42.3%.
 
 The site also plots the hit-rate series natively instead of showing
-`results/hit_rate_comparison.png`, because that image draws Adaptive-RL and
+`../research/results/hit_rate_comparison.png`, because that image draws Adaptive-RL and
 AS-RL in the same grey and the two cannot be told apart.
 
 Regenerate with:
 
 ```bash
-python3 ../experiments/export_timeseries.py
-cp ../results/timeseries_seed42.json lib/timeseries.json
+python3 ../research/experiments/export_timeseries.py
+cp ../research/results/timeseries_seed42.json lib/timeseries.json
 ```
 
 ## Colour

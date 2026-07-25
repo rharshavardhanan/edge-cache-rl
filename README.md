@@ -59,43 +59,52 @@ RL-based policies:
 
 ## 📁 Project Structure
 
+The repository has two top-level folders. `research/` is the experiment,
+`web/` is the site that presents it.
+
 ```
 edge-cache-rl/
-├── src/
-│   ├── __init__.py
-│   ├── cache_simulator.py          # Core cache simulator with HIT/MISS logic
-│   ├── traffic_generator.py        # Zipf-distributed traffic generation
-│   ├── evaluator.py                # Policy comparison framework
-│   ├── visualizer.py               # Plot generation & analysis
-│   ├── mixed_pattern_generator.py  # Advanced workload patterns
-│   └── policies/
-│       ├── __init__.py
-│       ├── lru.py                  # Least Recently Used (classical)
-│       ├── lfu.py                  # Least Frequently Used (classical)
-│       ├── adaptive_rl_agent.py    # Adaptive RL with continuous learning
-│       └── asRL.py                 # Action-Space RL with Q-Learning
+├── research/                            # Python: simulator, policies, experiments
+│   ├── src/
+│   │   ├── cache_simulator.py           # Core cache simulator with HIT/MISS logic
+│   │   ├── traffic_generator.py         # Zipf-distributed traffic generation
+│   │   ├── mixed_pattern_generator.py   # Mixed workload patterns
+│   │   ├── evaluator.py                 # Policy comparison framework
+│   │   ├── visualizer.py                # Plot generation & analysis
+│   │   └── policies/
+│   │       ├── lru.py                   # Least Recently Used (classical)
+│   │       ├── lfu.py                   # Least Frequently Used (classical)
+│   │       ├── adaptive_rl_agent.py     # Adaptive RL with continuous learning
+│   │       └── asRL.py                  # Action-Space RL with Q-Learning
+│   │
+│   ├── experiments/
+│   │   ├── run_comparison.py            # Basic comparison test
+│   │   ├── run_mixed_pattern_test.py    # Mixed workload test (recommended)
+│   │   ├── run_shift_analysis.py        # Pattern shift detection test
+│   │   └── export_timeseries.py         # Writes the series the website plots
+│   │
+│   ├── demo_app/
+│   │   ├── server.py                    # FastAPI server (live demo entry point)
+│   │   └── static/
+│   │       ├── dashboard.html           # Laptop UI (metrics table)
+│   │       └── client.html              # Phone UI (request sender)
+│   │
+│   ├── results/                         # Generated plots & metrics
+│   ├── requirements.txt                 # Python dependencies
+│   └── setup.sh                         # Setup script
 │
-├── demo_app/
-│   ├── server.py                   # FastAPI server (main entry point)
-│   └── static/
-│       ├── dashboard.html          # Laptop UI (metrics table)
-│       └── client.html             # Phone UI (request sender)
+├── web/                                 # Next.js site, deployed to Vercel
+│   ├── app/                             # Routes, layout, design tokens
+│   ├── components/                      # Page sections, charts, 3D cache wall
+│   ├── video/                           # Remotion explainer composition
+│   ├── lib/                             # Measured numbers and references
+│   └── public/explainer.mp4             # Rendered film
 │
-├── experiments/
-│   ├── __init__.py
-│   ├── run_comparison.py           # Basic comparison test
-│   ├── run_mixed_pattern_test.py  # Advanced mixed workload test (recommended)
-│   └── run_shift_analysis.py       # Pattern shift detection test
-│
-├── results/                         # Generated plots & metrics
-│   ├── validation_plot_metrics_*.json
-│   ├── validation_quick_stats.json
-│   └── validation_pattern_checks.json
-│
-├── requirements.txt                 # Python dependencies
-├── setup.sh                         # Setup script
-└── README.md                        # This file
+└── README.md                            # This file
 ```
+
+> **Deploying:** the Vercel **Root Directory must be set to `web`**. The Next.js
+> app is not at the repository root, and the build fails without this.
 
 ---
 
@@ -122,12 +131,12 @@ source .venv/bin/activate  # On Windows: .venv\Scripts\activate
 
 3. **Install dependencies**
 ```bash
-pip install -r requirements.txt
+pip install -r research/requirements.txt
 ```
 
 4. **Verify installation**
 ```bash
-python3 src/cache_simulator.py
+python3 research/src/cache_simulator.py
 ```
 
 ---
@@ -138,7 +147,7 @@ python3 src/cache_simulator.py
 
 Tests all policies against realistic mixed workloads:
 ```bash
-python3 experiments/run_mixed_pattern_test.py
+python3 research/experiments/run_mixed_pattern_test.py
 ```
 
 **Expected Output:**
@@ -182,25 +191,33 @@ Adaptive-RL vs LRU: +9.6 percentage points
 Adaptive-RL vs LFU: +12.9 percentage points
 ```
 
+> **Two figures in the block above are stale.** Re-running the committed code on
+> seed 42 (`research/experiments/export_timeseries.py`) gives **AS-RL 36.05%**,
+> not 42.3%, and Adaptive-RL finishing at **recency 0.90 / frequency 0.10 with a
+> shift detected**, not 0.65 / 0.35 with none. LRU, LFU and Adaptive-RL hit rates
+> all reproduce to five decimal places in the same run, so this is two
+> out-of-date numbers rather than a nondeterminism problem. The website reports
+> the measured values.
+
 ### 2. Run Basic Comparison
 
 Simpler test with standard Zipf distribution:
 ```bash
-python3 experiments/run_comparison.py
+python3 research/experiments/run_comparison.py
 ```
 
 ### 3. Run Shift Analysis
 
 Tests how policies adapt to access pattern changes:
 ```bash
-python3 experiments/run_shift_analysis.py
+python3 research/experiments/run_shift_analysis.py
 ```
 
 ### 4. Live Interactive Demo
 
 Start the FastAPI server on your laptop:
 ```bash
-cd demo_app
+cd research/demo_app
 python3 server.py
 ```
 
@@ -362,7 +379,7 @@ Every decision_interval (200 requests):
 ## 🧪 Experiments
 
 ### Experiment 1: Mixed Pattern Test
-**File**: `experiments/run_mixed_pattern_test.py`
+**File**: `research/experiments/run_mixed_pattern_test.py`
 
 **Workload**:
 - 40% Steady popular content (items 0-79)
@@ -381,7 +398,7 @@ Every decision_interval (200 requests):
 ---
 
 ### Experiment 2: Shift Analysis
-**File**: `experiments/run_shift_analysis.py`
+**File**: `research/experiments/run_shift_analysis.py`
 
 **Workload**:
 - Phase 1: Zipf(items 0-79, alpha=1.1) - 50,000 requests
@@ -401,7 +418,7 @@ Every decision_interval (200 requests):
 ---
 
 ### Experiment 3: Basic Comparison
-**File**: `experiments/run_comparison.py`
+**File**: `research/experiments/run_comparison.py`
 
 Standard Zipf distribution with 150,000 requests.
 
@@ -412,7 +429,7 @@ Standard Zipf distribution with 150,000 requests.
 ### Starting the Server
 
 ```bash
-cd demo_app
+cd research/demo_app
 python3 server.py
 ```
 
@@ -742,14 +759,14 @@ For questions, issues, or suggestions:
 ## 🎓 Learning Resources
 
 ### Getting Started
-1. Run `python3 experiments/run_mixed_pattern_test.py` to see all policies in action
+1. Run `python3 research/experiments/run_mixed_pattern_test.py` to see all policies in action
 2. Open the live demo to interact with policies in real-time
 3. Read the generated plots in `results/` folder
-4. Explore the source code in `src/policies/`
+4. Explore the source code in `research/src/policies/`
 
 ### Deep Dive
-1. Study `src/policies/adaptive_rl_agent.py` for continuous learning
-2. Study `src/policies/asRL.py` for Q-Learning implementation
+1. Study `research/src/policies/adaptive_rl_agent.py` for continuous learning
+2. Study `research/src/policies/asRL.py` for Q-Learning implementation
 3. Examine `src/cache_simulator.py` to understand the core simulation
 4. Review `src/evaluator.py` to see how policies are compared
 
