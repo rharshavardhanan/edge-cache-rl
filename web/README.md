@@ -69,20 +69,29 @@ it reproduces the old numbers exactly. See
 ## Colour
 
 Series colours are the validated categorical slots from the data-viz palette, in
-fixed order: blue LRU, orange LFU, aqua Adaptive-RL, yellow AS-RL. The page accent
-is the Adaptive-RL hue. Both themes live in `app/globals.css`; dark is the default
-and the toggle stamps `data-theme` on `<html>`.
+fixed order: blue LRU, orange LFU, aqua Adaptive-RL, yellow AS-RL, magenta
+Score-only. The page accent is the Adaptive-RL hue.
 
-In light mode two series sit below 3:1 against the surface. That is a documented
-warning in the palette, and the relief it requires is present: every line carries
-a direct label with its value, and the full table view is in the same section.
+The site is **dark only**. There is no toggle and no light tokens, and
+`color-scheme: dark` is pinned on the root so controls and scrollbars follow
+regardless of the operating system setting. All five series clear 3:1 against the
+dark surface, so the light-mode contrast warning that used to apply here is gone.
 
 ## Checks
 
 ```bash
-BASE=http://localhost:3000 node scripts/shots.mjs   # section screenshots
-BASE=http://localhost:3000 node scripts/a11y.mjs    # reduced motion, console errors
+BASE=http://localhost:3000 node scripts/shots.mjs         # section screenshots
+BASE=http://localhost:3000 node scripts/a11y.mjs          # reduced motion, console errors
+BASE=http://localhost:3000 node scripts/reveal-check.mjs  # nothing stuck invisible
+BASE=http://localhost:3000 node scripts/theme-check.mjs   # dark under every OS setting
 ```
 
-Both need a running server. `shots.mjs` also takes `THEME`, `WIDTH`, `HEIGHT`
-and `TARGETS`.
+`reveal-check.mjs` exists because of a real bug: `Reveal` used
+`viewport={{ amount: 0.25 }}`, which is unreachable once a block is taller than
+four viewports. The limits column grew to 4,344 px on mobile, its maximum
+possible intersection ratio was 0.194, and it never appeared. The threshold is
+now `"some"`. The check scrolls the whole page at desktop and mobile widths and
+fails if any `[data-reveal]` is still transparent.
+
+Both need a running server. `shots.mjs` also takes `WIDTH`, `HEIGHT` and
+`TARGETS`.

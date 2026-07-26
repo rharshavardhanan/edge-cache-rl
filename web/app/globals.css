@@ -3,9 +3,9 @@
 /* ---------------------------------------------------------------------------
    Edge Cache RL - design tokens
 
-   One theme for the whole page. Defaults to dark (this reads as a keynote),
-   follows prefers-color-scheme, and a manual toggle stamps data-theme on <html>
-   which must win in both directions.
+   Dark only. The page is a keynote, so there is one expression and no toggle.
+   color-scheme is pinned so form controls and scrollbars follow, whatever the
+   operating system prefers.
 
    Series colours are the validated categorical slots from the data-viz palette.
    Slot order is fixed and never cycled:
@@ -40,7 +40,6 @@
   --radius-tile: 20px;
 }
 
-/* Dark is the default expression. */
 :root {
   color-scheme: dark;
   --bg: #08090a;
@@ -62,53 +61,6 @@
   --accent: #21c98d;
   --accent-ink: #3ee0a6;
   --on-accent: #04120c;
-}
-
-/* Light values, declared once and applied under both scopes below. */
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) {
-    color-scheme: light;
-    --bg: #fbfbfd;
-    --raised: #ffffff;
-    --sunken: #f1f1f4;
-    --ink: #10131a;
-    --ink-2: #4c525c;
-    --ink-3: #656b75;
-    --line: #e4e5ea;
-    --line-strong: #d0d2d9;
-
-    --s-lru: #2a78d6;
-    --s-lfu: #eb6834;
-    --s-rl: #1baf7a;
-    --s-asrl: #eda100;
-    --s-ctrl: #e87ba4;
-
-    --accent: #12855d;
-    --accent-ink: #0f6f4d;
-    --on-accent: #ffffff;
-  }
-}
-
-:root[data-theme="light"] {
-  color-scheme: light;
-  --bg: #fbfbfd;
-  --raised: #ffffff;
-  --sunken: #f1f1f4;
-  --ink: #10131a;
-  --ink-2: #4c525c;
-  --ink-3: #656b75;
-  --line: #e4e5ea;
-  --line-strong: #d0d2d9;
-
-  --s-lru: #2a78d6;
-  --s-lfu: #eb6834;
-  --s-rl: #1baf7a;
-  --s-asrl: #eda100;
-  --s-ctrl: #e87ba4;
-
-  --accent: #12855d;
-  --accent-ink: #0f6f4d;
-  --on-accent: #ffffff;
 }
 
 html {

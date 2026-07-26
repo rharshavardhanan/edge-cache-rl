@@ -3,7 +3,6 @@ import { mkdirSync } from "node:fs";
 
 const BASE = process.env.BASE ?? "http://localhost:4313";
 const OUT = process.env.OUT ?? "/tmp/ecrl-shots";
-const THEME = process.env.THEME ?? "dark";
 const WIDTH = Number(process.env.WIDTH ?? 1440);
 const HEIGHT = Number(process.env.HEIGHT ?? 900);
 
@@ -29,10 +28,9 @@ page.on("console", (m) => {
 page.on("pageerror", (e) => errors.push("pageerror: " + e.message));
 
 await page.goto(BASE, { waitUntil: "networkidle" });
-await page.evaluate((t) => {
-  document.documentElement.dataset.theme = t;
+await page.evaluate(() => {
   document.documentElement.style.scrollBehavior = "auto";
-}, THEME);
+});
 await page.waitForTimeout(2500);
 
 for (const sel of TARGETS) {
@@ -58,7 +56,7 @@ for (const sel of TARGETS) {
     );
     await page.waitForTimeout(800);
     await page.screenshot({
-      path: `${OUT}/${THEME}-${WIDTH}-${name}${chunks > 1 ? `-${c + 1}` : ""}.png`,
+      path: `${OUT}/${WIDTH}-${name}${chunks > 1 ? `-${c + 1}` : ""}.png`,
     });
   }
   console.log("shot", sel, Math.round(height), `${chunks} chunk(s)`);

@@ -22,7 +22,11 @@ export function Reveal({ children, delay = 0, className = "", as = "div" }) {
       className={className}
       initial={reduce ? false : { opacity: 0, y: 22 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.25 }}
+      // "some" and not a fraction: Reveal wraps blocks of any height, and a
+      // fractional amount is unreachable once the block is taller than
+      // 1/amount viewports. The limits column hit exactly that and never
+      // appeared on mobile.
+      viewport={{ once: true, amount: "some" }}
       transition={{ duration: 0.7, delay, ease: EASE }}
     >
       {children}

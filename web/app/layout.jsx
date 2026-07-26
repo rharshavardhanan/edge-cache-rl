@@ -36,22 +36,9 @@ export const metadata = {
   },
 };
 
-const themeScript = `
-(function(){try{
-  var s = localStorage.getItem('ecrl-theme');
-  if (s === 'light' || s === 'dark') { document.documentElement.dataset.theme = s; return; }
-  if (window.matchMedia('(prefers-color-scheme: light)').matches) {
-    document.documentElement.dataset.theme = 'light';
-  }
-}catch(e){}})();
-`;
-
 export default function RootLayout({ children }) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-      </head>
       <body className="antialiased">
         {children}
         <div className="grain" aria-hidden />
