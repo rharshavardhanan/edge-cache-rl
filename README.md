@@ -59,43 +59,64 @@ RL-based policies:
 
 ## 📁 Project Structure
 
+The repository has two top-level folders. `research/` is the experiment,
+`web/` is the site that presents it.
+
 ```
 edge-cache-rl/
-├── src/
-│   ├── __init__.py
-│   ├── cache_simulator.py          # Core cache simulator with HIT/MISS logic
-│   ├── traffic_generator.py        # Zipf-distributed traffic generation
-│   ├── evaluator.py                # Policy comparison framework
-│   ├── visualizer.py               # Plot generation & analysis
-│   ├── mixed_pattern_generator.py  # Advanced workload patterns
-│   └── policies/
-│       ├── __init__.py
-│       ├── lru.py                  # Least Recently Used (classical)
-│       ├── lfu.py                  # Least Frequently Used (classical)
-│       ├── adaptive_rl_agent.py    # Adaptive RL with continuous learning
-│       └── asRL.py                 # Action-Space RL with Q-Learning
+├── research/                            # Python: simulator, policies, experiments
+│   ├── src/
+│   │   ├── cache_simulator.py           # Core cache simulator with HIT/MISS logic
+│   │   ├── traffic_generator.py         # Zipf-distributed traffic generation
+│   │   ├── mixed_pattern_generator.py   # Mixed workload patterns
+│   │   ├── object_sizes.py              # Heavy-tailed object sizes
+│   │   ├── byte_cache_simulator.py      # Byte-limited cache, object + byte HR
+│   │   ├── evaluator.py                 # Policy comparison framework
+│   │   ├── visualizer.py                # Plot generation & analysis
+│   │   └── policies/
+│   │       ├── lru.py                   # Least Recently Used (classical)
+│   │       ├── lfu.py                   # Least Frequently Used (classical)
+│   │       ├── adaptive_rl_agent.py     # Adaptive RL with continuous learning
+│   │       ├── asRL.py                  # Action-Space RL with Q-Learning
+│   │       ├── score_only.py            # Same scoring, no learning (control)
+│   │       ├── score_only_size.py       # Score divided by size (size aware)
+│   │       ├── greedy_dual_size.py      # GreedyDual-Size (Cao and Irani, 1997)
+│   │       └── optimal.py               # Belady offline optimum (the ceiling)
+│   │
+│   ├── experiments/
+│   │   ├── run_comparison.py            # Basic comparison test
+│   │   ├── run_mixed_pattern_test.py    # Mixed workload test (recommended)
+│   │   ├── run_shift_analysis.py        # Pattern shift detection test
+│   │   ├── export_timeseries.py         # Writes the series the website plots
+│   │   ├── diagnose.py                  # Ceiling, workload limits, score audit
+│   │   ├── ablation.py                  # Decay sweep, weight sweep, ablations
+│   │   ├── asrl_probe.py                # Action space and Q-value behaviour
+│   │   ├── final_compare.py             # Every candidate, both seeds
+│   │   ├── size_aware.py                # Object + byte hit rate with real sizes
+│   │   └── test_byte_simulator.py       # Correctness checks for the byte model
+│   │
+│   ├── demo_app/
+│   │   ├── server.py                    # FastAPI server (live demo entry point)
+│   │   └── static/
+│   │       ├── dashboard.html           # Laptop UI (metrics table)
+│   │       └── client.html              # Phone UI (request sender)
+│   │
+│   ├── results/                         # Generated plots & metrics
+│   ├── requirements.txt                 # Python dependencies
+│   └── setup.sh                         # Setup script
 │
-├── demo_app/
-│   ├── server.py                   # FastAPI server (main entry point)
-│   └── static/
-│       ├── dashboard.html          # Laptop UI (metrics table)
-│       └── client.html             # Phone UI (request sender)
+├── web/                                 # Next.js site, deployed to Vercel
+│   ├── app/                             # Routes, layout, design tokens
+│   ├── components/                      # Page sections, charts, 3D cache wall
+│   ├── video/                           # Remotion explainer composition
+│   ├── lib/                             # Measured numbers and references
+│   └── public/explainer.mp4             # Rendered film
 │
-├── experiments/
-│   ├── __init__.py
-│   ├── run_comparison.py           # Basic comparison test
-│   ├── run_mixed_pattern_test.py  # Advanced mixed workload test (recommended)
-│   └── run_shift_analysis.py       # Pattern shift detection test
-│
-├── results/                         # Generated plots & metrics
-│   ├── validation_plot_metrics_*.json
-│   ├── validation_quick_stats.json
-│   └── validation_pattern_checks.json
-│
-├── requirements.txt                 # Python dependencies
-├── setup.sh                         # Setup script
-└── README.md                        # This file
+└── README.md                            # This file
 ```
+
+> **Deploying:** the Vercel **Root Directory must be set to `web`**. The Next.js
+> app is not at the repository root, and the build fails without this.
 
 ---
 
@@ -122,12 +143,12 @@ source .venv/bin/activate  # On Windows: .venv\Scripts\activate
 
 3. **Install dependencies**
 ```bash
-pip install -r requirements.txt
+pip install -r research/requirements.txt
 ```
 
 4. **Verify installation**
 ```bash
-python3 src/cache_simulator.py
+python3 research/src/cache_simulator.py
 ```
 
 ---
@@ -138,7 +159,7 @@ python3 src/cache_simulator.py
 
 Tests all policies against realistic mixed workloads:
 ```bash
-python3 experiments/run_mixed_pattern_test.py
+python3 research/experiments/run_mixed_pattern_test.py
 ```
 
 **Expected Output:**
@@ -182,25 +203,28 @@ Adaptive-RL vs LRU: +9.6 percentage points
 Adaptive-RL vs LFU: +12.9 percentage points
 ```
 
+> **The block above predates the diagnosis below and its AS-RL and weight
+> figures are stale.** See "What the diagnosis found".
+
 ### 2. Run Basic Comparison
 
 Simpler test with standard Zipf distribution:
 ```bash
-python3 experiments/run_comparison.py
+python3 research/experiments/run_comparison.py
 ```
 
 ### 3. Run Shift Analysis
 
 Tests how policies adapt to access pattern changes:
 ```bash
-python3 experiments/run_shift_analysis.py
+python3 research/experiments/run_shift_analysis.py
 ```
 
 ### 4. Live Interactive Demo
 
 Start the FastAPI server on your laptop:
 ```bash
-cd demo_app
+cd research/demo_app
 python3 server.py
 ```
 
@@ -209,6 +233,160 @@ Then:
 - **Phone**: Open `http://<laptop-ip>:8000/client` (e.g., `http://192.168.1.10:8000/client`)
 
 Send requests from your phone and watch all policies respond in real-time!
+
+---
+
+## 🔬 What the diagnosis found
+
+The hit rates in this project were much lower than they should have been. The
+cause was one constant, not the reinforcement learning.
+
+**The recency term had underflowed to zero.** Items were scored with
+`wR * exp(-recency / 20) + wF * log1p(frequency) + bonus`. Instrumenting the
+eviction path showed the median recency of a cached item is **492**, so
+`exp(-492/20)` is about `1e-11`. The term was effectively zero for **61%** of
+cached items, and the weight `wR` that both agents spend their whole run tuning
+was multiplying nothing.
+
+Sweeping only that constant, with no learning anywhere:
+
+| recency decay | hit rate |
+|---|---|
+| 20 (original) | 35.44% |
+| 500 | 46.99% |
+| **1000** | **47.23%** |
+| 5000 | 35.17% |
+
+**The learning had nothing to act on.** Because `wR` multiplied a dead term:
+
+- sweeping `wR` from 0.1 to 0.9 moved the hit rate 34.5% to 36.0%, non-monotonically
+- AS-RL's three actions run standalone scored 34.48%, 34.92%, 34.54%, a spread of
+  **0.44 pp across the entire action space**
+- at decay 20, *removing* the recency term **improved** the result by 0.96 pp
+
+**There was no ceiling to compare against.** Belady's optimal offline policy on
+this trace reaches **56.74%**, because about 40% of the workload is uniform
+random over 9,550 items and a 125-item cache cannot hold it. 44% was never
+mediocre; it is 41% of the way from LRU to the best any policy could do.
+
+### Results after the fix (seed 42, and seed 123)
+
+| policy | seed 42 | seed 123 | share of LRU to optimal headroom |
+|---|---|---|---|
+| Belady optimal | 56.74% | 56.86% | 100% |
+| Score-only, decay 1000, **no learning** | **47.23%** | **47.03%** | 55.9% / 54.3% |
+| AS-RL (after fix) | 44.26% | 44.27% | 42.1% / 41.4% |
+| Adaptive-RL | 44.09% | 41.81% | 41.3% / 30.0% |
+| Score-only, adaptive scale, no learning | 43.92% | 44.92% | 40.5% / 44.5% |
+| LRU | 35.19% | 35.36% | 0% |
+| LFU | 31.40% | 31.67% | negative |
+
+**A policy with no learning at all wins on both seeds.** That is the honest
+headline. The scoring function, not the reinforcement learning, was producing
+the result. The defensible claim from this project is that a scale bug in the
+scoring function mattered more than the learning did.
+
+Two caveats on the table. `decay=1000` was tuned on the same workload it is
+reported on, so the adaptive-scale row is the more trustworthy no-learning
+number. And the fix that gains AS-RL 8.2 points **costs Adaptive-RL 5.2**; the
+obvious explanation (its shift-detection branch triples the recency score) tested
+false, so `adaptive_rl_agent.py` is deliberately left unchanged.
+
+Reproduce all of this with:
+
+```bash
+python3 research/experiments/diagnose.py        # ceiling, workload limits, score audit
+python3 research/experiments/ablation.py        # decay sweep, weight sweep, term ablation
+python3 research/experiments/asrl_probe.py      # action space and Q-value behaviour
+python3 research/experiments/final_compare.py   # every candidate, both seeds
+```
+
+---
+
+## 📦 Objects with real sizes
+
+Everything above treats the cache as 125 identical slots. Real caches hold
+bytes, and real objects are wildly uneven. `research/src/object_sizes.py` gives
+every object a lognormal size (median 9.5 KB, p99
+678 KB, max 8 MB) and the
+largest one percent of objects account for
+30% of the total footprint.
+`ByteCacheSimulator` then limits the cache to
+6.31 MB rather than a number of slots, which is
+the same share of the catalogue the 125-slot cache held.
+
+Two metrics now exist and they disagree:
+
+- **object hit rate**, the share of requests served from cache, what a user feels
+- **byte hit rate**, the share of requested bytes served from cache, what the
+  origin bill and the WAN link feel
+
+| policy | seed 42 object HR | seed 42 byte HR | seed 123 object HR | seed 123 byte HR |
+|---|---|---|---|---|
+| *Offline approximation, not optimal* | *56.58%* | *45.47%* | *55.91%* | *51.57%* |
+| **Score-only/size^0.5** | **59.21%** | 22.56% | **54.58%** | 16.18% |
+| GreedyDual-Size(unit) | 56.28% | 24.53% | 53.16% | 24.01% |
+| Score-only/size^1 | 55.24% | 17.31% | 52.55% | 13.32% |
+| LFU | 52.77% | 37.68% | 50.17% | 44.66% |
+| Score-only (size blind) | 52.19% | 37.72% | 49.96% | 44.33% |
+| Adaptive-RL | 50.49% | 37.18% | 47.21% | 42.52% |
+| AS-RL | 48.77% | 36.24% | 46.58% | 42.08% |
+| LRU | 39.55% | 31.47% | 37.40% | 33.76% |
+| GreedyDual-Size(size) | 35.98% | 28.70% | 34.36% | 31.03% |
+
+### What this shows
+
+**The ranking inverted.** LFU was the worst policy at equal sizes (31.4%) and is
+the best size-blind policy once sizes are real. LRU went from second to last. A
+byte-limited cache punishes the random long tail without being told to, because
+those objects tend to be large, so the cache fills with small popular ones.
+
+**Dividing the score by size buys object hit rate and sells byte hit rate.**
+Size-aware policies hold about
+1,484 objects where
+size-blind ones hold about
+138, in the
+same 6.31 MB. Object hit rate rises and byte hit
+rate collapses. Nothing here wins both.
+
+**The scoring function beats the standard size-aware baseline on object hit
+rate**, on both seeds: 59.21%
+against GreedyDual-Size's 56.28%
+on seed 42, and 54.58%
+against 53.16% on
+seed 123. Beating GreedyDual-Size (Cao and Irani, 1997) is a more meaningful
+result than beating LRU.
+
+### Caveats, stated plainly
+
+- The offline reference is **not** optimal. Optimal caching with variable object
+  sizes is NP-hard, so it is furthest-next-use applied until the object fits. The
+  size-aware policy beats it on object hit rate on seed 42 but not on seed 123,
+  which is exactly what you expect from an approximation.
+- Sizes are synthetic and independent of popularity. In production they are
+  correlated, and that correlation is what a size-aware policy exploits. Using
+  the size column from a real trace is the highest-value next step.
+- `GreedyDual-Size(size)` targets byte hit rate and still loses to LFU on it
+  (28.70% against
+  37.68% on seed 42). With cost equal
+  to size its priority reduces to a constant, so it degenerates to insertion
+  order rather than to true LRU.
+
+### Why this matters for the RL
+
+The diagnosis above found the learning had nothing to act on: the three AS-RL
+modes scored within 0.44 points of each other. The size exponent is not like
+that. It swings object hit rate by about 7 points and byte hit rate by about 20,
+and the right value depends on which metric you are paid to optimise and on the
+traffic. That is the first decision in this project a learned policy has a
+defensible reason to make.
+
+Reproduce with:
+
+```bash
+python3 research/experiments/size_aware.py          # both seeds, all policies
+python3 research/experiments/test_byte_simulator.py # correctness checks
+```
 
 ---
 
@@ -362,7 +540,7 @@ Every decision_interval (200 requests):
 ## 🧪 Experiments
 
 ### Experiment 1: Mixed Pattern Test
-**File**: `experiments/run_mixed_pattern_test.py`
+**File**: `research/experiments/run_mixed_pattern_test.py`
 
 **Workload**:
 - 40% Steady popular content (items 0-79)
@@ -381,7 +559,7 @@ Every decision_interval (200 requests):
 ---
 
 ### Experiment 2: Shift Analysis
-**File**: `experiments/run_shift_analysis.py`
+**File**: `research/experiments/run_shift_analysis.py`
 
 **Workload**:
 - Phase 1: Zipf(items 0-79, alpha=1.1) - 50,000 requests
@@ -401,7 +579,7 @@ Every decision_interval (200 requests):
 ---
 
 ### Experiment 3: Basic Comparison
-**File**: `experiments/run_comparison.py`
+**File**: `research/experiments/run_comparison.py`
 
 Standard Zipf distribution with 150,000 requests.
 
@@ -412,7 +590,7 @@ Standard Zipf distribution with 150,000 requests.
 ### Starting the Server
 
 ```bash
-cd demo_app
+cd research/demo_app
 python3 server.py
 ```
 
@@ -742,14 +920,14 @@ For questions, issues, or suggestions:
 ## 🎓 Learning Resources
 
 ### Getting Started
-1. Run `python3 experiments/run_mixed_pattern_test.py` to see all policies in action
+1. Run `python3 research/experiments/run_mixed_pattern_test.py` to see all policies in action
 2. Open the live demo to interact with policies in real-time
 3. Read the generated plots in `results/` folder
-4. Explore the source code in `src/policies/`
+4. Explore the source code in `research/src/policies/`
 
 ### Deep Dive
-1. Study `src/policies/adaptive_rl_agent.py` for continuous learning
-2. Study `src/policies/asRL.py` for Q-Learning implementation
+1. Study `research/src/policies/adaptive_rl_agent.py` for continuous learning
+2. Study `research/src/policies/asRL.py` for Q-Learning implementation
 3. Examine `src/cache_simulator.py` to understand the core simulation
 4. Review `src/evaluator.py` to see how policies are compared
 

@@ -1,0 +1,136 @@
+@import "tailwindcss";
+
+/* ---------------------------------------------------------------------------
+   Edge Cache RL - design tokens
+
+   Dark only. The page is a keynote, so there is one expression and no toggle.
+   color-scheme is pinned so form controls and scrollbars follow, whatever the
+   operating system prefers.
+
+   Series colours are the validated categorical slots from the data-viz palette.
+   Slot order is fixed and never cycled:
+     1 blue   -> LRU
+     2 orange -> LFU
+     3 aqua   -> Adaptive-RL   (also the page accent)
+     4 yellow -> AS-RL
+     5 magenta -> Score-only (the no-learning control)
+--------------------------------------------------------------------------- */
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-raised: var(--raised);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-on-accent: var(--on-accent);
+  --color-s-lru: var(--s-lru);
+  --color-s-lfu: var(--s-lfu);
+  --color-s-rl: var(--s-rl);
+  --color-s-asrl: var(--s-asrl);
+  --color-s-ctrl: var(--s-ctrl);
+
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+
+  --radius-tile: 20px;
+}
+
+:root {
+  color-scheme: dark;
+  --bg: #08090a;
+  --raised: #101215;
+  --sunken: #050506;
+  --ink: #f5f5f7;
+  --ink-2: #a9adb4;
+  --ink-3: #797e86;
+  --line: #1e2126;
+  --line-strong: #2c3037;
+
+  --s-lru: #3987e5;
+  --s-lfu: #d95926;
+  --s-rl: #199e70;
+  --s-asrl: #c98500;
+  --s-ctrl: #d55181;
+
+  /* Accent is the Adaptive-RL hue, stepped up for UI use on near-black. */
+  --accent: #21c98d;
+  --accent-ink: #3ee0a6;
+  --on-accent: #04120c;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  overflow-x: hidden;
+  font-synthesis-weight: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* Numbers are tabular everywhere, so animated counters do not jitter. */
+.tnum {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* Fixed, pointer-transparent grain. Never on a scrolling container. */
+.grain {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.03;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .grain {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-only {
+    display: none !important;
+  }
+
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

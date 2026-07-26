@@ -1,0 +1,90 @@
+{
+ "beladyOptimal": {
+  "42": 0.56742,
+  "123": 0.5686333333333333
+ },
+ "finalCompare": {
+  "42": {
+   "belady_optimal": 0.56742,
+   "LRU": 0.35191333333333336,
+   "LFU": 0.31404666666666664,
+   "AS-RL (committed)": 0.3604866666666667,
+   "Adaptive-RL (committed)": 0.44092,
+   "AS-RL (scale fix)": 0.4426466666666667,
+   "Adaptive-RL (scale, no shift boost)": 0.41305333333333333,
+   "Score-only, scale, bonus": 0.4292,
+   "Score-only, scale, no bonus": 0.43917333333333336,
+   "Score-only, decay=1000, no bonus": 0.47234
+  },
+  "123": {
+   "belady_optimal": 0.5686333333333333,
+   "LRU": 0.3536,
+   "LFU": 0.3167466666666667,
+   "AS-RL (committed)": 0.39116,
+   "Adaptive-RL (committed)": 0.41812666666666665,
+   "AS-RL (scale fix)": 0.4427066666666667,
+   "Adaptive-RL (scale, no shift boost)": 0.4124933333333333,
+   "Score-only, scale, bonus": 0.44154666666666664,
+   "Score-only, scale, no bonus": 0.4492333333333333,
+   "Score-only, decay=1000, no bonus": 0.47026666666666667
+  }
+ },
+ "workloadLimits": {
+  "total_requests": 150000,
+  "distinct_items": 9766,
+  "singleton_items": 112,
+  "compulsory_misses": 9766,
+  "compulsory_miss_pct": 6.510666666666666,
+  "max_possible_hit_rate": 93.48933333333333,
+  "singleton_request_pct": 0.07466666666666667
+ },
+ "scoreAudit": {
+  "sampled_cache_entries": 24250,
+  "median_recency_of_cached_item": 492.0,
+  "pct_cached_items_with_recency_over_100": 76.91134020618556,
+  "recency_term": {
+   "mean": 0.04591578736258954,
+   "median": 1.2431026594325314e-11,
+   "pct_effectively_zero_below_1e-6": 60.95257731958763
+  },
+  "frequency_term": {
+   "mean": 1.8960267407317843,
+   "median": 1.9934426486833345
+  },
+  "bonus_term": {
+   "mean": 5.5924563236266,
+   "pct_nonzero": 11.068041237113402
+  },
+  "evictions": 97495,
+  "pct_evictions_with_any_bonus_active": 100.0
+ },
+ "weightSweep": {
+  "0.1": 0.3466266666666667,
+  "0.3": 0.35330666666666666,
+  "0.5": 0.3457266666666667,
+  "0.6": 0.3492,
+  "0.7": 0.35146,
+  "0.85": 0.3454466666666667,
+  "0.9": 0.35988
+ },
+ "weightSweepSpreadPp": 1.4433333333333298,
+ "termAblation": {
+  "all_terms": 0.3492,
+  "no_bonus": 0.3544466666666667,
+  "no_recency_term": 0.35884,
+  "no_frequency_term": 0.35191333333333336,
+  "bonus_only": 0.31204
+ },
+ "decaySweep": {
+  "20.0": 0.3544466666666667,
+  "100.0": 0.41876,
+  "500.0": 0.46991333333333335,
+  "1000.0": 0.47234,
+  "5000.0": 0.3517266666666667
+ },
+ "asrlFixedActions": {
+  "RecencyHeavy": 0.3454466666666667,
+  "Balanced": 0.3492,
+  "FrequencyHeavy": 0.34481333333333336
+ }
+}

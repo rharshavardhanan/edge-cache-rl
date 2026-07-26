@@ -1,0 +1,26 @@
+{
+ "42": {
+  "belady_optimal": 0.56742,
+  "LRU": 0.35191333333333336,
+  "LFU": 0.31404666666666664,
+  "AS-RL (committed)": 0.3604866666666667,
+  "Adaptive-RL (committed)": 0.44092,
+  "AS-RL (scale fix)": 0.4426466666666667,
+  "Adaptive-RL (scale, no shift boost)": 0.41305333333333333,
+  "Score-only, scale, bonus": 0.4292,
+  "Score-only, scale, no bonus": 0.43917333333333336,
+  "Score-only, decay=1000, no bonus": 0.47234
+ },
+ "123": {
+  "belady_optimal": 0.5686333333333333,
+  "LRU": 0.3536,
+  "LFU": 0.3167466666666667,
+  "AS-RL (committed)": 0.39116,
+  "Adaptive-RL (committed)": 0.41812666666666665,
+  "AS-RL (scale fix)": 0.4427066666666667,
+  "Adaptive-RL (scale, no shift boost)": 0.4124933333333333,
+  "Score-only, scale, bonus": 0.44154666666666664,
+  "Score-only, scale, no bonus": 0.4492333333333333,
+  "Score-only, decay=1000, no bonus": 0.47026666666666667
+ }
+}
