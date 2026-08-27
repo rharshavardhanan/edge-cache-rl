@@ -1,4 +1,4 @@
-# 🚀 Edge Cache RL: Reinforcement Learning for Cache Replacement Policies
+#  Edge Cache RL: Reinforcement Learning for Cache Replacement Policies
 
 [![Python 3.8+](https://img.shields.io/badge/Python-3.8%2B-blue)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115.0%2B-green)](https://fastapi.tiangolo.com/)
@@ -25,7 +25,7 @@ A comprehensive framework for evaluating **Reinforcement Learning-based cache re
 
 ---
 
-## 🎯 Overview
+##  Overview
 
 This project demonstrates how **Reinforcement Learning can outperform classical cache replacement policies** by:
 
@@ -46,18 +46,18 @@ RL-based policies:
 
 ---
 
-## ✨ Key Features
+##  Key Features
 
-- ✅ **Four eviction policies**: LRU, LFU, Adaptive-RL, AS-RL
-- ✅ **Realistic traffic generation**: Zipf-distributed requests with mixed patterns
-- ✅ **Live interactive demo**: Phone client + laptop dashboard
-- ✅ **Comprehensive evaluation**: Hit rate, latency, shift detection
-- ✅ **Beautiful visualizations**: Comparison plots, learning curves, adaptation analysis
-- ✅ **Production-ready**: Async FastAPI server, multi-policy simulation
+-  **Four eviction policies**: LRU, LFU, Adaptive-RL, AS-RL
+-  **Realistic traffic generation**: Zipf-distributed requests with mixed patterns
+-  **Live interactive demo**: Phone client + laptop dashboard
+-  **Comprehensive evaluation**: Hit rate, latency, shift detection
+-  **Beautiful visualizations**: Comparison plots, learning curves, adaptation analysis
+-  **Production-ready**: Async FastAPI server, multi-policy simulation
 
 ---
 
-## 📁 Project Structure
+##  Project Structure
 
 The repository has two top-level folders. `research/` is the experiment,
 `web/` is the site that presents it.
@@ -194,7 +194,7 @@ Adaptive-RL:
   Shift Detected: False
 
 AS-RL:
-  Hit Rate: 42.3% ✅
+  Hit Rate: 42.3% 
   Current Action: Balanced
   Q-Table States: 12
 
@@ -303,7 +303,7 @@ python3 research/experiments/final_compare.py   # every candidate, both seeds
 
 ---
 
-## 📦 Objects with real sizes
+##  Objects with real sizes
 
 Everything above treats the cache as 125 identical slots. Real caches hold
 bytes, and real objects are wildly uneven. `research/src/object_sizes.py` gives
@@ -403,14 +403,14 @@ victim = policy.evict(cache, current_time)
 ```
 
 **Strengths:**
-- ✅ Simple, O(n) complexity
-- ✅ Works well with Zipf distributions
-- ✅ No memory overhead
+-  Simple, O(n) complexity
+-  Works well with Zipf distributions
+-  No memory overhead
 
 **Weaknesses:**
-- ❌ Fooled by temporary spikes
-- ❌ Can't detect pattern shifts
-- ❌ Ignores frequency
+-  Fooled by temporary spikes
+-  Can't detect pattern shifts
+-  Ignores frequency
 
 **Hit Rate:** ~35% (mixed workloads)
 
@@ -427,15 +427,15 @@ victim = policy.evict(cache, current_time)
 ```
 
 **Strengths:**
-- ✅ Respects popularity
-- ✅ Better on stable workloads
+-  Respects popularity
+-  Better on stable workloads
 
 **Weaknesses:**
-- ❌ **Cache pollution**: Viral content stays forever
-- ❌ Can't detect shifts
-- ❌ Frequency only increases
+-  **Cache pollution**: Viral content stays forever
+-  Can't detect shifts
+-  Frequency only increases
 
-**Hit Rate:** ~31% (mixed workloads) ⚠️
+**Hit Rate:** ~31% (mixed workloads) 
 
 ---
 
@@ -468,16 +468,16 @@ policy.update_on_request(content_id, was_hit)
 - Recent activity bonus: prioritizes frequently-accessed items that are recent
 
 **Strengths:**
-- ✅ **Learns optimal balance** between recency and frequency
-- ✅ **Detects shifts** and adapts in ~5,000 requests
-- ✅ **Avoids traps** with recent activity bonus
-- ✅ Continuous learning
+-  **Learns optimal balance** between recency and frequency
+-  **Detects shifts** and adapts in ~5,000 requests
+-  **Avoids traps** with recent activity bonus
+-  Continuous learning
 
 **Weaknesses:**
-- ⚠️ More complex than LRU/LFU
-- ⚠️ Requires hyperparameter tuning
+-  More complex than LRU/LFU
+-  Requires hyperparameter tuning
 
-**Hit Rate:** ~44% (mixed workloads) 🌟
+**Hit Rate:** ~44% (mixed workloads) 
 
 ---
 
@@ -524,20 +524,20 @@ Every decision_interval (200 requests):
 ```
 
 **Strengths:**
-- ✅ Q-Learning is well-studied and provably convergent
-- ✅ Explainable: can see which mode is selected
-- ✅ Fast learning with small state space
-- ✅ Stable and reproducible
+-  Q-Learning is well-studied and provably convergent
+-  Explainable: can see which mode is selected
+-  Fast learning with small state space
+-  Stable and reproducible
 
 **Weaknesses:**
-- ⚠️ Discrete actions less flexible than continuous
-- ⚠️ State space is simplified (may miss nuances)
+-  Discrete actions less flexible than continuous
+-  State space is simplified (may miss nuances)
 
 **Hit Rate:** ~42% (mixed workloads)
 
 ---
 
-## 🧪 Experiments
+##  Experiments
 
 ### Experiment 1: Mixed Pattern Test
 **File**: `research/experiments/run_mixed_pattern_test.py`
@@ -901,14 +901,14 @@ This project is licensed under the MIT License. See [LICENSE](LICENSE) file for 
 
 ---
 
-## 👨‍💻 Authors
+##  Authors
 
 - **R. Harshavardanan** - Initial implementation and research
 - **Contributors** - See [CONTRIBUTORS.md](CONTRIBUTORS.md)
 
 ---
 
-## 📞 Support
+##  Support
 
 For questions, issues, or suggestions:
 1. Open an [issue on GitHub](https://github.com/rharshavardhanan/edge-cache-rl/issues)
@@ -917,7 +917,7 @@ For questions, issues, or suggestions:
 
 ---
 
-## 🎓 Learning Resources
+##  Learning Resources
 
 ### Getting Started
 1. Run `python3 research/experiments/run_mixed_pattern_test.py` to see all policies in action
@@ -939,17 +939,13 @@ For questions, issues, or suggestions:
 
 ---
 
-## 🏆 Key Achievements
+##  Key Achievements
 
-✅ **10-15% hit rate improvement** over classical algorithms
-✅ **Real-time adaptation** to access pattern changes
-✅ **Production-ready** implementation with FastAPI
-✅ **Interactive demo** for live testing and visualization
-✅ **Comprehensive evaluation** framework
-✅ **Open source** and easy to extend
+ **10-15% hit rate improvement** over classical algorithms
+ **Real-time adaptation** to access pattern changes
+ **Production-ready** implementation with FastAPI
+ **Interactive demo** for live testing and visualization
+ **Comprehensive evaluation** framework
+ **Open source** and easy to extend
 
 ---
-
-**Made with ❤️ for Edge Computing and AI Systems**
-
-*Last Updated: April 2026*
